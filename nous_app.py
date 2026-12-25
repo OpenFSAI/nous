@@ -734,7 +734,7 @@ def make_handler(app, port):
             u = urlparse(self.path)
             if u.path == "/":
                 return self._send(200, open(os.path.join(APP_DIR, "ui", "index.html"), "rb").read(), "text/html; charset=utf-8")
-            if u.path in ("/logo.png", "/logo-white.png"):
+            if u.path in ("/logo.png", "/logo-white.png", "/icon.png", "/favicon.png"):
                 return self._send(200, open(os.path.join(APP_DIR, "ui", u.path[1:]), "rb").read(), "image/png")
             if u.path == "/api/state":
                 if not self._authed():
