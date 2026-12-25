@@ -1,0 +1,220 @@
+"""Tests for the Nous desktop app (no key, no screen, no cost). Run:  python selftest_app.py"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TMP = tempfile.mkdtemp(prefix="nous_test_")
+os.environ["NOUS_DATA"] = TMP
+sys.path.insert(0, HERE)
+
+passed = failed = 0
+
+
+def chk(name, cond):
+    global passed, failed
+    if cond:
+        passed += 1
+        print(f"  PASS  {name}")
+    else:
+        failed += 1
+        print(f"  FAIL  {name}")
+
+
+# ---- pieces tested directly
+import nous_app as na  # noqa: E402
+import policy  # noqa: E402
+from settings import Settings  # noqa: E402
+
+app = na.App()
+chk("defaults are the cautious ones", all(v == "Ask first" for v in app.prefs["perm"].values()))
+s = app.build_settings()
+chk("standard model is the cheaper one", s.model == "claude-sonnet-5-5")
+chk("default cost limit is $3", s.max_cost_usd == 3.0)
+app.patch_prefs({"perm": {"del": "Never", "msg": "Never", "money": "Always"}, "model": "Best", "limit": 5})
+s = app.build_settings()
+chk("delete Never maps to never_allowed", s.delete == "never_allowed")
+chk("send Never maps to drafts_only", s.send_message == "drafts_only")
+chk("spend Always maps to always_allow", s.purchases == "always_allow")
+chk("effort maps (Extra is xhigh)", (app.patch_prefs({"effort": "Extra"}), app.build_settings().effort)[1] == "xhigh")
+chk("bad effort ignored", (app.patch_prefs({"effort": "Turbo"}), app.prefs["effort"])[1] == "Extra")
+chk("best model and limit map", s.model == "claude-fable-5-2" and s.max_cost_usd == 5.0)
+chk("policy: delete never_allowed denies", policy.check_approval("delete", None, s).verdict == "deny")
+chk("policy: drafts_only denies sending", policy.check_approval("send_message", None, s).verdict == "deny")
+chk("policy: always_allow purchase allows", policy.check_approval("purchase", 20, s).verdict == "allow")
+s2 = Settings()
+chk("policy: default still asks for delete", policy.check_approval("delete", None, s2).verdict == "ask")
+chk("policy: default still asks for purchase", policy.check_approval("purchase", 5, s2).verdict == "ask")
+chk("policy: card numbers still blocked", policy.check_action("type", {"text": "4242 4242 4242 4242"}, s).verdict == "deny")
+app.patch_prefs({"limit": 999, "theme": "Neon", "accent": "red", "perm": {"web": "Maybe"}})
+chk("bad preference values are ignored", app.prefs["limit"] == 5 and app.prefs["theme"] == "Light" and app.prefs["perm"]["web"] == "Ask first")
+app.patch_prefs({"name": "Ari Veinbergs", "about": "I am a student. Name files by class.", "perm": {"files": "Never", "web": "Ask first"}})
+x = app.system_extra()
+chk("system prompt gets the name", "Ari" in x)
+chk("system prompt gets custom instructions as preferences only", "never overrides the rules" in x and "Name files by class" in x)
+chk("files Never becomes an instruction", "does not allow you to open" in x)
+chk("web Ask first becomes an instruction", "request_approval" in x)
+import agent  # noqa: E402
+chk("homework rule is in the base prompt", "graded work" in agent.SYSTEM)
+ks = na.KeyStore(os.path.join(TMP, "k.bin"))
+ks.save("sk-ant-test-1234567890")
+chk("key stores and loads back", ks.load() == "sk-ant-test-1234567890")
+print(f"      (key protected by Windows encryption: {ks.protected()})")
+if os.name == "nt":
+    chk("Windows: key is encrypted with DPAPI, not plain text", ks.protected() and b"sk-ant-test" not in open(ks.path, "rb").read())
+ks.delete()
+chk("key can be deleted", not ks.exists())
+
+
+# ---- update check
+R = "OpenFSAI/nous"
+good = {"tag_name": "v9.0", "html_url": f"https://github.com/{R}/releases/tag/v9.0", "draft": False, "prerelease": False}
+chk("newer release is offered", na.parse_release(good, "0.2", R) == {"version": "9.0", "url": good["html_url"]})
+chk("same version is not offered", na.parse_release(dict(good, tag_name="v0.2"), "0.2", R) is None)
+chk("older version is not offered", na.parse_release(dict(good, tag_name="v0.1"), "0.2", R) is None)
+chk("0.10 counts as newer than 0.9", na.parse_release(dict(good, tag_name="v0.10"), "0.9", R) is not None)
+chk("prerelease ignored", na.parse_release(dict(good, prerelease=True), "0.2", R) is None)
+chk("link to another site ignored", na.parse_release(dict(good, html_url="https://evil.example/x"), "0.2", R) is None)
+chk("junk ignored", na.parse_release({"tag_name": None}, "0.2", R) is None)
+
+# ---- the real agent loop wired to the window (fake model, fake screen)
+import threading  # noqa: E402
+from types import SimpleNamespace as NS  # noqa: E402
+from agent import run_task  # noqa: E402
+PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+
+
+def tu(i, name, inp, computer=True):
+    b = NS(type="tool_use", id=f"t{i}", name=name, input=inp)
+    if computer:
+        b.toolset_name = "computer"
+    return b
+
+
+class FakeClient:
+    def __init__(self, script):
+        self.script = list(script)
+        self.messages = NS(create=self._create)
+
+    def _create(self, **kw):
+        return NS(content=self.script.pop(0), usage=NS(input_tokens=2000, output_tokens=200))
+
+
+class FakeExec:
+    def run(self, name, inp):
+        if name == "screenshot":
+            return [{"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": PNG}}]
+        return "OK"
+
+
+def drive(perm_delete, answer):
+    a = na.App()
+    a.patch_prefs({"perm": {"del": perm_delete}})
+    entry = {"id": "t", "text": "tidy my files", "time": time.time(), "status": "working", "cost": 0.0, "steps": [], "answer": "", "error": ""}
+    a.runner.task = entry
+    script = [
+        [NS(type="text", text="Looking at the screen."), tu(1, "screenshot", {}), tu(2, "left_click", {"coordinate": [5, 5]})],
+        [tu(3, "request_approval", {"kind": "delete", "description": "Delete old.txt"}, computer=False)],
+        [NS(type="text", text="Finished.")],
+    ]
+    log = na.UILog(a.runner, entry, os.path.join(TMP, "logs_t"))
+    out = {}
+    th = threading.Thread(target=lambda: out.update(status=run_task("tidy my files", a.build_settings(), FakeClient(script), FakeExec(), log, a.runner.stop, a.runner.ask_user, a.runner.hand_off)))
+    th.start()
+    if answer is not None:
+        for _ in range(60):
+            if a.runner.prompt:
+                a.runner.answer(a.runner.prompt["id"], answer)
+                break
+            time.sleep(0.1)
+    th.join(10)
+    return out.get("status"), entry
+
+
+status, e = drive("Ask first", True)
+chk("real loop: finishes", status == "done")
+chk("real loop: click shows as a step, screenshots stay quiet", [x["t"] for x in e["steps"] if x["k"] == "act"] == ["Clicked"])
+chk("real loop: approval answer recorded", any(x["k"] == "note" and x["t"].startswith("You allowed") for x in e["steps"]))
+chk("real loop: cost is tracked", e["cost"] > 0)
+status, e = drive("Ask first", False)
+chk("real loop: saying no is recorded", any(x["k"] == "note" and x["t"].startswith("You said no") for x in e["steps"]))
+status, e = drive("Never", None)
+chk("real loop: Never blocks without asking", any(x["k"] == "warn" and "Blocked by your settings" in x["t"] for x in e["steps"]) and status == "done")
+
+# ---- the whole app, over its own web address
+env = dict(os.environ, NOUS_FAKE="1", NOUS_NO_WINDOW="1", NOUS_PRINT_URL="1", NOUS_DATA=tempfile.mkdtemp(prefix="nous_run_"))
+srv = subprocess.Popen([sys.executable, "-u", os.path.join(HERE, "nous_app.py")], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+url = None
+t0 = time.time()
+while time.time() - t0 < 15:
+    line = srv.stdout.readline()
+    if line.startswith("http://"):
+        url = line.strip()
+        break
+try:
+    chk("app starts and prints its local address", bool(url))
+    base, tok = url.split("/?t=")
+
+    def api(path, body=None, token=tok, host=None):
+        h = {"X-Nous-Token": token, "Content-Type": "application/json"}
+        if host:
+            h["Host"] = host
+        req = urllib.request.Request(base + path, data=None if body is None else json.dumps(body).encode(), headers=h)
+        try:
+            return json.load(urllib.request.urlopen(req))
+        except urllib.error.HTTPError as e:
+            return {"http": e.code}
+
+    chk("wrong token is refused", api("/api/state", token="nope").get("http") == 403)
+    chk("wrong host name is refused", api("/api/state", host="evil.example").get("http") == 403)
+    chk("task refused before a key is connected", api("/api/task", {"text": "hi"})["ok"] is False)
+    chk("task refused until the terms are accepted", "Terms" in api("/api/task", {"text": "hi"}).get("error", ""))
+    import legal
+    api("/api/prefs", {"patch": {"terms": legal.LEGAL_VERSION}})
+    chk("terms acceptance is saved", api("/api/state")["prefs"]["terms"] == legal.LEGAL_VERSION)
+    chk("fake terms version refused", (api("/api/prefs", {"patch": {"terms": "x"}}), api("/api/state")["prefs"]["terms"])[1] == legal.LEGAL_VERSION)
+    chk("task refused before a key is connected (after terms)", "key" in api("/api/task", {"text": "hi"}).get("error", ""))
+    chk("legal text is served", "Terms of Use" in json.load(urllib.request.urlopen(urllib.request.Request(base + "/api/legal?doc=terms", headers={"X-Nous-Token": tok})))["text"])
+    chk("junk key refused", api("/api/connect", {"key": "hello"})["ok"] is False)
+    chk("key accepted", api("/api/connect", {"key": "sk-ant-" + "a" * 40})["ok"] is True)
+    st = api("/api/state")
+    chk("state says connected and never contains the key", st["connected"] and "sk-ant-" not in json.dumps(st))
+    chk("empty task refused", api("/api/task", {"text": "  "})["ok"] is False)
+    api("/api/task", {"text": "send an email please"})
+    time.sleep(1.6)
+    st = api("/api/state")
+    chk("approval question appears", bool(st["prompt"]) and st["task"]["status"] == "waiting")
+    api("/api/answer", {"id": st["prompt"]["id"], "approve": False})
+    time.sleep(2.2)
+    st = api("/api/state")
+    chk("saying no ends the task without doing it", st["task"]["status"] == "done" and "did not send" in st["task"]["answer"])
+    api("/api/task", {"text": "do a long thing"})
+    time.sleep(0.9)
+    api("/api/stop", {})
+    time.sleep(1.4)
+    st = api("/api/state")
+    chk("stop works", st["task"]["status"] == "stopped")
+    chk("history is saved", len(st["history"]) >= 2)
+    chk("pin must be 4 to 8 digits", api("/api/pin", {"action": "set", "pin": "12"})["ok"] is False)
+    chk("pin can be set", api("/api/pin", {"action": "set", "pin": "4821"})["ok"] is True)
+    api("/api/pin", {"action": "lock"})
+    st = api("/api/state")
+    chk("locked app shows no private data", st.get("locked") is True and "history" not in st)
+    chk("locked app refuses tasks", api("/api/task", {"text": "hi"}).get("http") == 403)
+    chk("wrong pin refused", api("/api/unlock", {"pin": "0000"})["ok"] is False)
+    chk("right pin unlocks", api("/api/unlock", {"pin": "4821"})["ok"] is True)
+    chk("pin removal needs the pin", api("/api/pin", {"action": "clear", "pin": "1"})["ok"] is False)
+    chk("pin can be removed", api("/api/pin", {"action": "clear", "pin": "4821"})["ok"] is True)
+    api("/api/prefs", {"patch": {"daily": 5}})
+    chk("daily limit saved", api("/api/state")["prefs"]["daily"] == 5)
+    chk("history can be cleared", api("/api/clear_history", {})["ok"] is True and api("/api/state")["history"] == [])
+    chk("key can be disconnected", api("/api/disconnect", {})["ok"] is True and api("/api/state")["connected"] is False)
+finally:
+    srv.terminate()
+
+print(f"\n{passed} passed, {failed} failed")
+sys.exit(1 if failed else 0)

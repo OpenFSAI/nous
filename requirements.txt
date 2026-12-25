@@ -1,0 +1,5 @@
+anthropic>=2.22
+pyautogui
+pillow
+pynput
+pyperclip

@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nous</title>
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#fff;--side:#F9F9F9;--text:#0D0D0D;--muted:#6B6B73;--border:#E1E1DB;--soft:#F2F2F2;--btn:#14141A;--btntext:#fff;--hover:#ECECEC;--card:#fff;--accent:#0B6E5E;--warn:#9A5B00;--bad:#B3261E}
+[data-theme=dark]{--bg:#17171A;--side:#1E1E22;--text:#F2F2F2;--muted:#A0A0A8;--border:#34343A;--soft:#2A2A2F;--btn:#F2F2F2;--btntext:#17171A;--hover:#2A2A2F;--card:#1E1E22;--warn:#E0A84A;--bad:#F2877F}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:Inter,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:15px;overflow:hidden}
+button{font-family:inherit;color:inherit;cursor:pointer}
+input,textarea{font-family:inherit;color:var(--text);background:var(--bg)}
+input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hidden{display:none!important}
+.logo{height:32px;width:auto;display:block;align-self:flex-start}
+#root{height:100%}
+/* shell */
+.shell{display:flex;height:100%}
+.side{width:260px;flex-shrink:0;background:var(--side);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:16px 12px;gap:12px}
+.side .logo{margin:4px 0 6px 8px;height:30px}
+.navbtn{display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;border:0;border-radius:10px;background:transparent;font-size:14px;font-weight:500;text-align:left;width:100%}
+.navbtn:hover{background:var(--hover)}
+.label{font-size:12px;color:var(--muted);padding:6px 12px 0}
+.hist{display:block;width:100%;height:36px;padding:0 12px;border:0;border-radius:8px;background:transparent;font-size:14px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hist:hover,.hist.on{background:var(--hover)}
+.grow{flex:1}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0}
+.main{flex:1;min-width:0;position:relative;display:flex;flex-direction:column}
+.idle{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 40px 90px}
+.hello .g{font-size:38px;font-weight:600;letter-spacing:-.02em;line-height:1.15}
+.hello .s{font-size:16px;color:var(--muted);margin-top:10px}
+.thread{flex:1;overflow:auto;display:flex;justify-content:center}
+.thread>div{width:700px;max-width:100%;padding:48px 20px 24px;display:flex;flex-direction:column;gap:18px}
+.bubble{align-self:flex-end;max-width:520px;background:var(--soft);border-radius:20px;padding:12px 18px;line-height:1.5;word-wrap:break-word}
+.steps{display:flex;flex-direction:column;gap:5px;font-size:14px;color:var(--muted)}
+.steps .say{color:var(--text);font-size:15px;margin:4px 0}
+.steps .warn{color:var(--warn)}
+.steps .note{font-style:italic}
+.answer{line-height:1.55;white-space:pre-wrap}
+.status{font-size:13px;color:var(--muted)}
+.status.bad{color:var(--bad)}
+.dots::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:d 1.2s steps(4) infinite}
+@keyframes d{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.dock{padding:0 24px 28px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.card{width:620px;max-width:100%;border:1px solid var(--border);border-radius:16px;padding:18px;background:var(--card);display:flex;flex-direction:column;gap:14px}
+.card h3{margin:0;font-size:15px}
+.card p{margin:0;font-size:14px;color:var(--muted);line-height:1.45}
+.row-btns{display:flex;gap:10px}
+.btn{height:40px;padding:0 22px;border-radius:20px;border:1px solid var(--border);background:var(--card);font-size:14px;font-weight:500}
+.btn.dark{background:var(--btn);color:var(--btntext);border-color:var(--btn)}
+.btn.small{height:34px;padding:0 16px;border-radius:8px;font-size:13px}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:default}
+.bar{width:620px;max-width:100%;height:56px;border:1px solid var(--border);border-radius:28px;background:var(--card);box-shadow:0 2px 12px rgba(0,0,0,.08);display:flex;align-items:center;gap:8px;padding:0 10px 0 22px}
+.bar input{flex:1;min-width:0;height:36px;border:0;background:transparent;font-size:16px}
+.bar input:focus-visible{outline:none}
+.bar .txt{flex:1;color:var(--muted);font-size:15px}
+.effort{position:relative;flex-shrink:0}
+.effort>button{height:34px;padding:0 12px;border-radius:17px;border:0;background:var(--soft);font-size:13px;font-weight:500;display:flex;align-items:center;gap:5px;color:var(--text)}
+.effort>button svg{width:12px;height:12px}
+.menu{position:absolute;bottom:46px;right:0;width:290px;background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.18);padding:12px 6px 6px;z-index:20}
+.menu p{padding:0 10px 8px;font-size:12.5px;color:var(--muted);line-height:1.4}
+.menu button{width:100%;display:flex;align-items:center;gap:8px;padding:9px 10px;border:0;background:transparent;border-radius:8px;font-size:14px;text-align:left;color:var(--text)}
+.menu button:hover{background:var(--hover)}
+.menu .tag{font-size:11px;background:var(--soft);color:var(--muted);padding:2px 8px;border-radius:10px}
+.menu .ck{margin-left:auto;color:var(--accent);font-weight:700}
+.rbtn{width:36px;height:36px;border-radius:50%;border:0;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--soft)}
+.rbtn.dark{background:var(--btn);color:var(--btntext)}
+.rbtn.live{background:var(--accent);color:#fff}
+.rbtn svg{width:18px;height:18px}
+/* centered pages */
+.page{height:100%;overflow:auto;display:flex;flex-direction:column}
+.page header .logo{align-self:center}
+.page header{height:72px;flex-shrink:0;padding:0 40px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.page .body{flex:1;display:flex;justify-content:center;padding:32px 20px}
+.narrow{width:380px;display:flex;flex-direction:column;gap:18px;margin:auto;padding:30px 0}
+.narrow h1,.wide h1{margin:0;font-size:30px;font-weight:600;letter-spacing:-.02em}
+.narrow p,.wide .sub{margin:0;color:var(--muted);font-size:15px;line-height:1.5}
+.field{height:48px;border:1px solid var(--border);border-radius:10px;padding:0 14px;font-size:16px;width:100%}
+.err{color:var(--bad);font-size:14px;min-height:18px}
+.wide{width:720px;max-width:100%;display:flex;flex-direction:column;gap:20px}
+.group{border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.grow-row{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:56px;padding:10px 18px}
+.grow-row+.grow-row{border-top:1px solid var(--border)}
+.grow-row .l{display:flex;flex-direction:column;gap:2px;min-width:0}
+.grow-row .l b{font-size:15px;font-weight:500}
+.grow-row .l span{font-size:13px;line-height:1.4;color:var(--muted)}
+.seg{display:flex;border:1px solid var(--border);border-radius:9px;overflow:hidden;flex-shrink:0}
+.seg button{height:32px;min-width:56px;padding:0 12px;border:0;font-size:13px;font-weight:500;background:transparent}
+.seg button.on{background:var(--btn);color:var(--btntext)}
+.seg.lock{opacity:.55}
+.seg.lock button{cursor:default}
+.sw{width:44px;height:26px;border-radius:13px;border:0;padding:0;position:relative;background:#C9C9C3;flex-shrink:0}
+.sw.on{background:var(--accent)}
+.sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .12s}
+.sw.on i{left:21px}
+.dot{width:28px;height:28px;border-radius:50%;border:1px solid var(--border);padding:0}
+.dot.on{outline:2px solid currentColor;outline-offset:2px}
+.inp{width:240px;height:34px;border:1px solid var(--border);border-radius:8px;padding:0 10px;font-size:14px;text-align:right}
+.ta{width:300px;height:96px;border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:14px;resize:none}
+.info{font-size:14px;color:var(--muted);text-align:right;flex-shrink:0}
+.setnav{width:240px;flex-shrink:0;border-right:1px solid var(--border);padding:24px 14px;display:flex;flex-direction:column;gap:2px;overflow:auto}
+.setnav button{height:38px;padding:0 12px;border:0;border-radius:8px;text-align:left;font-size:14px;font-weight:500;background:transparent}
+.setnav button:hover{background:var(--hover)}
+.setnav button.on{background:var(--soft);font-weight:600}
+.note{font-size:13px;line-height:1.5;color:var(--muted)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:10}
+.modal .card{width:360px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--btn);color:var(--btntext);padding:10px 18px;border-radius:12px;font-size:14px;z-index:20;max-width:80%}
+.gone{position:fixed;inset:0;background:var(--bg);z-index:30;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;color:var(--muted)}
+
+#mini{position:fixed;inset:0;z-index:50;background:var(--bg);display:none;flex-direction:column;gap:10px;padding:14px 16px;font-size:13px}
+#mini.on{display:flex}
+#mini img{height:20px;align-self:flex-start}
+#mini .t{flex:1;overflow:auto;color:var(--text);line-height:1.4}
+#mini .t b{display:block;margin-bottom:3px}
+#mini .r{display:flex;gap:8px}
+#mini.pill{flex-direction:row;align-items:center;gap:12px;padding:10px 14px}
+#mini.pill .t{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#mini.pill .t b{display:inline;margin:0 6px 0 0}
+#mini.pill .r{flex:none}
+#mini.pill .btn{width:42px;height:42px;padding:0;border-radius:50%;flex:none;display:grid;place-items:center}
+#mini.pill .btn svg{width:16px;height:16px}
+#mini.pill img{height:22px;align-self:center}
+#mini .r .btn{height:34px;padding:0 14px;font-size:13px;flex:1}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="layer"></div>
+<script>
+const TOKEN = new URLSearchParams(location.search).get('t') || '';
+let S = null;            // what the app tells us
+let screen = '';         // lock | connect | setup | home | settings
+let tab = 'General';
+let showCurrent = false; // show the live/last task of this session
+let viewed = null;       // an old tab opened from the sidebar: {thread, turns}
+const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(6))).map((b) => b.toString(16).padStart(2, '0')).join('');
+let curThread = newId(); // the tab you are typing in
+let turnsKey = '', turns = [];
+let greeting = null;
+let listening = false, rec = null;
+let lastKey = '';
+
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = (id) => document.getElementById(id);
+const money = (n) => '$' + (n || 0).toFixed(2);
+
+async function api(path, body) {
+  const opt = { headers: { 'X-Nous-Token': TOKEN, 'Content-Type': 'application/json' } };
+  if (body !== undefined) { opt.method = 'POST'; opt.body = JSON.stringify(body); }
+  const r = await fetch(path, opt);
+  return r.json();
+}
+
+function toast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+/* ---------- look and feel ---------- */
+function applyLook() {
+  const p = S && S.prefs; if (!p) return;
+  let theme = p.theme;
+  if (theme === 'System') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'Dark' : 'Light';
+  document.documentElement.dataset.theme = theme.toLowerCase();
+  document.documentElement.style.setProperty('--accent', p.accent);
+  document.body.style.zoom = { Small: 0.94, Medium: 1, Large: 1.12 }[p.textsize] || 1;
+  document.querySelectorAll('img.logo').forEach((i) => { i.src = theme === 'Dark' ? '/logo-white.png' : '/logo.png'; });
+}
+const logoSrc = () => (document.documentElement.dataset.theme === 'dark' ? '/logo-white.png' : '/logo.png');
+
+async function setPref(patch) {
+  const perm = patch.perm ? Object.assign({}, S.prefs.perm, patch.perm) : null;
+  Object.assign(S.prefs, patch);
+  if (perm) S.prefs.perm = perm;
+  applyLook();
+  await api('/api/prefs', { patch });
+}
+
+/* ---------- greeting ---------- */
+function newGreeting() {
+  const p = S.prefs;
+  const who = (p.callme || (p.name || '').split(' ')[0] || '').trim();
+  const h = new Date().getHours();
+  const part = h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  const n = who ? ', ' + who : '';
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const subs = ['Your computer is ready when you are.', 'Tell me what you need, and I will take care of it.',
+    'Say it or type it. Either works.', 'Anything on your computer, just ask.',
+    'I will ask before I send, delete or buy anything.', 'One task at a time. I have got the clicking.'];
+  if (p.greeting === 'None') return { g: '', s: '' };
+  if (p.greeting === 'Minimal') return { g: 'What should Nous do?', s: '' };
+  const tod = [part + n, 'Welcome back' + n, 'Nice to see you' + n, 'Hello again' + n];
+  const casual = ['Hey' + (who ? ' ' + who : '') + ', good to see you', 'Hi' + (who ? ' ' + who : '') + ', what are we doing today?',
+    'Glad you are here' + n, 'Let us get something done' + n];
+  return { g: pick(p.greeting === 'Casual' ? casual : tod.concat(casual)), s: pick(subs) };
+}
+
+/* ---------- screens ---------- */
+function go(next) {
+  screen = next;
+  lastKey = '';
+  const root = $('root');
+  if (next === 'lock') root.innerHTML = lockHtml();
+  else if (next === 'terms') { root.innerHTML = termsHtml(); bindTerms(); }
+  else if (next === 'connect') root.innerHTML = connectHtml();
+  else if (next === 'setup') { root.innerHTML = setupHtml(); bindSetup(); }
+  else if (next === 'home') { root.innerHTML = homeHtml(); bindHome(); greeting = newGreeting(); }
+  else if (next === 'settings') { root.innerHTML = settingsHtml(); bindSettings(); }
+  applyLook();
+  update();
+}
+
+function lockHtml() {
+  return `<div class="page"><div class="body"><div class="narrow" style="text-align:center;align-items:center">
+  <img class="logo" src="${logoSrc()}" alt="OpenFSAI"><h1>Enter your PIN</h1>
+  <input id="pin" class="field" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" style="text-align:center">
+  <div id="e" class="err"></div><button class="btn dark" id="go" style="width:100%;border-radius:10px;height:48px">Unlock</button></div></div></div>`;
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  if (screen === 'lock') doUnlock();
+  if (screen === 'connect') doConnect();
+});
+async function doUnlock() {
+  const r = await api('/api/unlock', { pin: $('pin').value });
+  if (r.ok) { S = await api('/api/state'); route(); } else { $('e').textContent = r.error || 'That PIN is not right.'; }
+}
+
+
+function termsHtml() {
+  return `<div class="page"><div class="body"><div class="narrow">
+  <img class="logo" src="${logoSrc()}" alt="OpenFSAI" style="align-self:flex-start;height:36px">
+  <h1>Before you start</h1>
+  <p>Nous can see your screen and use your mouse and keyboard. The AI can make mistakes, so watch it work and keep backups of anything important. Your tasks and screenshots go to Anthropic through your own account. OpenFSAI does not receive them.</p>
+  <div style="display:flex;gap:10px"><button class="btn" id="readTerms" style="flex:1">Terms of Use</button><button class="btn" id="readPrivacy" style="flex:1">Privacy Policy</button></div>
+  <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4;cursor:pointer"><input type="checkbox" id="agree" style="margin-top:3px;width:18px;height:18px;flex-shrink:0"><span>I am 13 or older (and have a parent or guardian's permission if I am under 18), and I agree to the Terms of Use and Privacy Policy.</span></label>
+  <button class="btn dark" id="goTerms" style="width:100%;border-radius:10px;height:48px" disabled>Continue</button>
+  </div></div></div>`;
+}
+function bindTerms() {
+  $('readTerms').onclick = () => showLegal('terms');
+  $('readPrivacy').onclick = () => showLegal('privacy');
+  $('agree').onchange = () => { $('goTerms').disabled = !$('agree').checked; };
+  $('goTerms').onclick = async () => { await setPref({ terms: S.legal_version }); route(); };
+}
+async function showLegal(doc) {
+  const r = await api('/api/legal?doc=' + doc);
+  $('layer').innerHTML = `<div class="modal"><div class="card" role="dialog" aria-modal="true" style="width:640px;max-width:92vw;max-height:84vh"><div style="overflow:auto;white-space:pre-wrap;font-size:14px;line-height:1.55;max-height:68vh">${esc(r.text || '')}</div>
+    <div class="row-btns"><button class="btn dark" id="closeLegal">Close</button></div></div></div>`;
+  $('closeLegal').onclick = () => { $('layer').innerHTML = ''; };
+}
+
+function connectHtml() {
+  return `<div class="page"><div class="body"><div class="narrow">
+  <img class="logo" src="${logoSrc()}" alt="OpenFSAI" style="align-self:flex-start;height:36px">
+  <h1>Connect Nous</h1>
+  <p>Nous runs on your own Anthropic account, so you pay Anthropic only for what Nous uses. Your key is kept on this computer and is never shown again.</p>
+  <input id="key" class="field" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key (starts with sk-ant-)">
+  <div id="e" class="err"></div>
+  <button class="btn dark" id="go" style="width:100%;border-radius:10px;height:48px">Connect</button>
+  <button class="btn" id="getkey" style="width:100%;border-radius:10px;height:44px">Get a key from Anthropic</button>
+  <p style="font-size:13px">Only paste the key here, in this window. Nous never asks for it anywhere else.</p>
+  </div></div></div>`;
+}
+async function doConnect() {
+  const k = $('key').value.trim();
+  $('e').textContent = ''; $('go').disabled = true; $('go').textContent = 'Checking...';
+  const r = await api('/api/connect', { key: k });
+  $('go').disabled = false; $('go').textContent = 'Connect';
+  if (r.ok) { $('key').value = ''; S = await api('/api/state'); route(); }
+  else $('e').textContent = r.error || 'That did not work.';
+}
+
+const PERM_ROWS = [
+  { id: 'screen', name: 'See my screen', desc: 'Needed to know what to click. Required.', locked: true },
+  { id: 'input', name: 'Use mouse and keyboard', desc: 'Needed to do tasks for you. Required.', locked: true },
+  { id: 'files', name: 'Open and edit files', desc: 'Documents, folders and downloads.' },
+  { id: 'del', name: 'Delete files', desc: 'Moves or removes things you own.' },
+  { id: 'web', name: 'Browse the web', desc: 'Open sites and fill in forms.' },
+  { id: 'msg', name: 'Send messages and email', desc: 'On your behalf.' },
+  { id: 'money', name: 'Spend money', desc: 'Purchases and payments. Nous never types card numbers.' }
+];
+function permRows() {
+  return PERM_ROWS.map((r) => {
+    const cur = r.locked ? 'Always' : S.prefs.perm[r.id];
+    const opts = ['Always', 'Ask first', 'Never'].map((o) => `<button type="button" class="${cur === o ? 'on' : ''}" data-perm="${r.id}" data-val="${o}">${o}</button>`).join('');
+    return `<div class="grow-row"><div class="l"><b>${r.name}</b><span>${r.desc}</span></div><div class="seg ${r.locked ? 'lock' : ''}">${opts}</div></div>`;
+  }).join('');
+}
+function bindPerm(scope) {
+  scope.querySelectorAll('[data-perm]').forEach((b) => b.addEventListener('click', async () => {
+    if (PERM_ROWS.find((r) => r.id === b.dataset.perm).locked) return;
+    await setPref({ perm: { [b.dataset.perm]: b.dataset.val } });
+    scope.querySelector('#permrows').innerHTML = permRows();
+    bindPerm(scope);
+  }));
+}
+const PERM_NOTE = 'Nous tells the AI to ask before it deletes, sends or buys, and Nous enforces your answer. Open and edit files and Browse the web are instructions to the AI only. No setting is a guarantee, so watch the first few tasks. Nous never types passwords or card numbers.';
+function setupHtml() {
+  return `<div class="page"><header><img class="logo" src="${logoSrc()}" alt="OpenFSAI"></header><div class="body"><div class="wide">
+  <div><h1>Choose what Nous can do</h1><div class="sub" style="margin-top:6px">Nous only does what you allow. You can change any of this later in Settings.</div></div>
+  <div class="group" id="permrows">${permRows()}</div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:20px"><div class="note" style="max-width:480px">${PERM_NOTE}</div>
+  <button class="btn dark" id="save" style="border-radius:10px;height:46px;padding:0 30px;flex-shrink:0">Save and continue</button></div>
+  </div></div></div>`;
+}
+function bindSetup() {
+  bindPerm($('root'));
+  $('save').onclick = async () => { await setPref({ setup_done: true }); route(); };
+}
+
+/* ---------- home ---------- */
+const ICON_MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+const ICON_SEND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+const ICON_STOP = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+
+function homeHtml() {
+  return `<div class="shell">
+  <aside class="side">
+    <img class="logo" src="${logoSrc()}" alt="OpenFSAI">
+    <button class="navbtn" id="newTask"><span style="font-size:18px;line-height:1">+</span>New task</button>
+    <div class="label" id="recentLabel">Recent</div>
+    <div id="recent" style="display:flex;flex-direction:column;gap:2px;overflow:auto"></div>
+    <div class="grow"></div>
+    <button class="navbtn" id="goUsage" style="justify-content:space-between"><span>Spent today</span><b id="spent">$0.00</b></button>
+    <button class="navbtn hidden" id="goUpd" style="color:var(--accent);font-weight:600">Update available</button>
+    <button class="navbtn" id="goPerm">Permissions</button>
+    <button class="navbtn" id="goSettings"><span class="avatar" id="av">A</span>Settings</button>
+  </aside>
+  <main class="main">
+    <div class="idle" id="idle"><div class="hello"><div class="g" id="greet"></div><div class="s" id="sub"></div></div></div>
+    <div class="thread hidden" id="thread"><div id="threadBody"></div></div>
+    <div class="dock"><div id="promptHost"></div>
+      <div class="bar" id="bar"><input id="task" type="text" autocomplete="off" placeholder="What should Nous do?" aria-label="Task">
+      <div class="txt hidden" id="barTxt"></div>
+      <div class="effort" id="effortBox"><button type="button" id="effortBtn" aria-haspopup="true" aria-label="Effort"><span id="effortLabel">Medium</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div>
+      <button class="rbtn" id="mic" aria-label="Speak a task" title="Speak a task">${ICON_MIC}</button>
+      <button class="rbtn dark" id="send" aria-label="Send task">${ICON_SEND}</button>
+      <button class="rbtn dark hidden" id="stop" aria-label="Stop" title="Stop (Ctrl+Alt+Q)">${ICON_STOP}</button></div></div>
+  </main></div>`;
+}
+function bindHome() {
+  $('newTask').onclick = () => { if (running()) return; curThread = newId(); turns = []; turnsKey = ''; showCurrent = false; viewed = null; greeting = newGreeting(); lastKey = ''; update(); $('task').focus(); };
+  $('goUpd').onclick = () => api('/api/open_url', { which: 'update' });
+  $('goUsage').onclick = () => { tab = 'Usage'; go('settings'); };
+  $('goPerm').onclick = () => { tab = 'Permissions'; go('settings'); };
+  $('goSettings').onclick = () => { tab = 'General'; go('settings'); };
+  $('send').onclick = sendTask;
+  $('effortBtn').onclick = (e) => { e.stopPropagation(); toggleEffort(); };
+  document.addEventListener('click', closeEffort);
+  $('stop').onclick = () => api('/api/stop', {});
+  $('mic').onclick = toggleMic;
+  $('task').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendTask(); });
+  setTimeout(() => $('task') && $('task').focus(), 50);
+}
+const running = () => S.task && (S.task.status === 'working' || S.task.status === 'waiting');
+
+async function sendTask() {
+  const el = $('task'); const text = el.value.trim();
+  if (!text || running()) return;
+  if (listening && rec) rec.stop();
+  const r = await api('/api/task', { text, thread: curThread });
+  if (!r.ok) { toast(r.error || 'Could not start.'); return; }
+  el.value = ''; showCurrent = true; viewed = null; lastKey = ''; turnsKey = '';
+  S = await api('/api/state'); update();
+}
+
+const EFFORTS = ['Low', 'Medium', 'High', 'Extra', 'Max'];
+function closeEffort() { const m = document.getElementById('effortMenu'); if (m) m.remove(); }
+function toggleEffort() {
+  if (document.getElementById('effortMenu')) return closeEffort();
+  const cur = S.prefs.effort || 'Medium';
+  const m = document.createElement('div'); m.className = 'menu'; m.id = 'effortMenu';
+  m.onclick = (e) => e.stopPropagation();
+  m.innerHTML = '<p>Higher effort means more thorough work, but it takes longer and costs more per task.</p>' +
+    EFFORTS.map((o) => `<button type="button" data-e="${o}">${o}${o === 'Medium' ? ' <span class="tag">Recommended</span>' : ''}${o === cur ? '<span class="ck">&#10003;</span>' : ''}</button>`).join('');
+  $('effortBox').appendChild(m);
+  m.querySelectorAll('[data-e]').forEach((b) => b.onclick = async () => { await setPref({ effort: b.dataset.e }); closeEffort(); updateHome(); });
+}
+
+function toggleMic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast('Voice is not available in this window.'); return; }
+  if (listening && rec) { rec.stop(); return; }
+  rec = new SR(); rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = false;
+  let finalText = '';
+  rec.onresult = (e) => {
+    let t = ''; for (const r of e.results) t += r[0].transcript;
+    $('task').value = t; finalText = e.results[e.results.length - 1].isFinal ? t : '';
+  };
+  rec.onerror = (e) => { toast(e.error === 'not-allowed' ? 'Allow the microphone for this window to use voice.' : 'Voice stopped: ' + e.error); };
+  rec.onend = () => { listening = false; setMic(); if (finalText && S.prefs.autosend) sendTask(); };
+  try { rec.start(); listening = true; setMic(); } catch (e) { toast('Voice could not start.'); }
+}
+function setMic() {
+  const m = $('mic'); if (!m) return;
+  m.classList.toggle('live', listening);
+  $('task').placeholder = listening ? 'Listening...' : (showCurrent || viewed ? 'Ask Nous to do something else' : 'What should Nous do?');
+}
+
+function stepsHtml(t) {
+  return t.steps.map((s) => `<div class="${s.k}">${esc(s.t)}</div>`).join('');
+}
+function statusLine(t) {
+  const cost = t.cost > 0 ? ` Estimated cost ${money(t.cost)}.` : '';
+  switch (t.status) {
+    case 'working': return `<div class="status dots">Working</div>`;
+    case 'waiting': return `<div class="status">Waiting for you</div>`;
+    case 'done': return `<div class="status">Done.${cost}</div>`;
+    case 'stopped': return `<div class="status">Stopped.${cost}</div>`;
+    case 'cost_limit': return `<div class="status bad">Stopped: this task reached your ${money(S.prefs.limit)} limit.${cost}</div>`;
+    case 'max_steps': return `<div class="status bad">Stopped: this task took too many steps.${cost}</div>`;
+    case 'error': return `<div class="status bad">${esc(t.error || 'Something went wrong.')}</div>`;
+    default: return '';
+  }
+}
+function threadHtml(t) {
+  return `<div class="bubble">${esc(t.text)}</div><div class="steps">${stepsHtml(t)}</div>` +
+    (t.answer ? `<div class="answer">${esc(t.answer)}</div>` : '') + statusLine(t);
+}
+
+function promptHtml(p) {
+  if (!p) return '';
+  if (p.kind === 'handoff') {
+    return `<div class="card"><div><h3>Nous needs you</h3><p style="margin-top:4px">${esc(p.text)}</p></div>
+      <div class="row-btns"><button class="btn dark" data-ans="1">I did it, continue</button><button class="btn" data-ans="0">Cancel</button></div></div>`;
+  }
+  const [title, rest] = p.text.split('|');
+  return `<div class="card"><div><h3>${esc(title)}</h3><p style="margin-top:4px">${esc(rest || '')}</p></div>
+    <div class="row-btns"><button class="btn dark" data-ans="1">Allow</button><button class="btn" data-ans="0">Don't allow</button></div></div>`;
+}
+
+function update() {
+  if (!S) return;
+  if (screen === 'home') updateHome();
+  updateMini();
+}
+function updateMini() {
+  const m = document.getElementById('mini'); if (!m) return;
+  const small = window.innerWidth < 600;
+  const live = S && !S.locked && S.task && (S.task.status === 'working' || S.task.status === 'waiting');
+  if (!(small && live)) { m.classList.remove('on'); return; }
+  const t = S.task, p = S.prompt;
+  const last = [...t.steps].reverse().find((s) => s.k === 'act' || s.k === 'say') || null;
+  let body, btns;
+  if (p) {
+    const parts = p.kind === 'handoff' ? ['Nous needs you', p.text] : p.text.split('|');
+    body = `<b>${esc(parts[0])}</b>${esc(parts[1] || '')}`;
+    btns = p.kind === 'handoff'
+      ? '<button class="btn dark" data-a="1">I did it, continue</button><button class="btn" data-a="0">Cancel</button>'
+      : '<button class="btn dark" data-a="1">Allow</button><button class="btn" data-a="0">Don\'t allow</button>';
+  } else {
+    body = `<b>Nous is working</b>${esc(last ? last.t : 'Starting...')}`;
+    btns = `<button class="btn dark" data-a="stop" aria-label="Stop" title="Stop (Ctrl+Alt+Q)">${ICON_STOP}</button>`;
+  }
+  const k = body + btns;
+  if (m.dataset.k !== k) {
+    m.dataset.k = k;
+    m.classList.toggle('pill', !p);
+    m.innerHTML = `<img src="${logoSrc()}" alt=""><div class="t">${body}</div><div class="r">${btns}</div>`;
+    m.querySelectorAll('[data-a]').forEach((b) => b.onclick = () => {
+      if (b.dataset.a === 'stop') api('/api/stop', {});
+      else api('/api/answer', { id: S.prompt.id, approve: b.dataset.a === '1' });
+    });
+  }
+  m.classList.add('on');
+}
+
+function updateHome() {
+  if (!$('recent')) return;
+  const t = S.task, p = S.prefs;
+  const live = running();
+  if (live && !showCurrent && t.thread) { curThread = t.thread; showCurrent = true; viewed = null; }
+  $('av').textContent = ((p.callme || p.name || 'A')[0] || 'A').toUpperCase();
+  $('spent').textContent = money(S.spent_today);
+  $('goUpd').classList.toggle('hidden', !S.update);
+  $('recentLabel').classList.toggle('hidden', !p.recent);
+  $('recent').classList.toggle('hidden', !p.recent);
+  const seen = new Map();
+  for (let i = S.history.length - 1; i >= 0; i--) { const x = S.history[i]; if (!seen.has(x.thread)) seen.set(x.thread, x); } // oldest turn names the tab
+  const latest = new Map(); S.history.forEach((x) => { if (!latest.has(x.thread)) latest.set(x.thread, x.time); });
+  const tabs = [...seen.values()].sort((a, b) => latest.get(b.thread) - latest.get(a.thread));
+  const onThread = viewed ? viewed.thread : (showCurrent ? curThread : null);
+  const hist = tabs.map((h) => `<button class="hist ${onThread === h.thread ? 'on' : ''}" data-id="${h.thread}" title="${esc(h.text)}">${esc(h.text)}</button>`).join('');
+  const hk = hist + (tabs.length ? '' : '<div class="note" style="padding:6px 12px">Your tasks show up here.</div>');
+  if ($('recent').dataset.k !== hk) {
+    $('recent').innerHTML = hk; $('recent').dataset.k = hk;
+    $('recent').querySelectorAll('[data-id]').forEach((b) => b.onclick = async () => {
+      if (running()) return;
+      curThread = b.dataset.id; viewed = { thread: curThread }; showCurrent = false; turnsKey = ''; lastKey = ''; updateHome();
+    });
+  }
+  const shownThread = viewed ? viewed.thread : (showCurrent ? curThread : null);
+  const liveHere = !!(t && t.thread === shownThread);
+  const tk = shownThread + '|' + S.history.length + '|' + (liveHere ? t.status : '');
+  if (shownThread && tk !== turnsKey) {
+    turnsKey = tk;
+    api('/api/thread?id=' + shownThread).then((r) => { turns = (r && r.turns) || []; lastKey = ''; updateHome(); });
+  }
+  const list = turns.filter((x) => !(liveHere && t && x.id === t.id)).concat(liveHere && t ? [t] : []);
+  const shown = shownThread && list.length ? list : null;
+  $('idle').classList.toggle('hidden', !!shown);
+  $('thread').classList.toggle('hidden', !shown);
+  if (!shown && greeting) { $('greet').textContent = greeting.g; $('sub').textContent = greeting.s; }
+  const key = JSON.stringify([shown && shown.map((x) => [x.id, x.status, x.steps.length, x.answer, x.cost]), S.prompt && S.prompt.id]);
+  if (shown && key !== lastKey) {
+    lastKey = key;
+    const box = $('threadBody'); const near = $('thread').scrollHeight - $('thread').scrollTop - $('thread').clientHeight < 80;
+    box.innerHTML = shown.map(threadHtml).join('<div style="height:26px"></div>');
+    if (near) $('thread').scrollTop = $('thread').scrollHeight;
+  }
+  const ph = promptHtml(live ? S.prompt : null);
+  if ($('promptHost').dataset.k !== ph) {
+    $('promptHost').innerHTML = ph; $('promptHost').dataset.k = ph;
+    $('promptHost').querySelectorAll('[data-ans]').forEach((b) => b.onclick = () => api('/api/answer', { id: S.prompt.id, approve: b.dataset.ans === '1' }));
+  }
+  $('task').classList.toggle('hidden', live);
+  $('barTxt').classList.toggle('hidden', !live);
+  $('barTxt').textContent = S.prompt ? 'Nous is waiting for you.' : 'Nous is working. Press Ctrl+Alt+Q to stop.';
+  $('send').classList.toggle('hidden', live);
+  $('stop').classList.toggle('hidden', !live);
+  $('mic').classList.toggle('hidden', live || !p.voiceIn);
+  $('effortBox').classList.toggle('hidden', live);
+  $('effortLabel').textContent = p.effort || 'Medium';
+  setMic();
+}
+
+/* ---------- settings ---------- */
+const TABS = ['General', 'Personalization', 'Voice', 'Permissions', 'Usage', 'Security', 'Privacy', 'About'];
+const SUBS = {
+  General: 'Your name and the AI model Nous uses.', Personalization: 'Make Nous feel like yours.',
+  Voice: 'Talk to Nous instead of typing.', Permissions: 'Control exactly what Nous can touch.',
+  Usage: 'You pay Anthropic for what Nous uses. Set your limits here.', Security: 'Keep Nous and your computer safe.',
+  Privacy: 'You decide what is saved.', About: 'Version and credits.'
+};
+function seg(id, opts, cur, fmt) {
+  return `<div class="seg">${opts.map(([lab, val]) => `<button type="button" class="${String(cur) === String(val) ? 'on' : ''}" data-seg="${id}" data-val='${JSON.stringify(val)}'>${lab}</button>`).join('')}</div>`;
+}
+function tog(id, on) { return `<button type="button" role="switch" aria-checked="${on}" class="sw ${on ? 'on' : ''}" data-tog="${id}"><i></i></button>`; }
+function row(label, desc, control) {
+  return `<div class="grow-row"><div class="l"><b>${label}</b>${desc ? `<span>${desc}</span>` : ''}</div>${control}</div>`;
+}
+function panel() {
+  const p = S.prefs;
+  switch (tab) {
+    case 'General': return [
+      row('Name', '', `<input class="inp" data-inp="name" value="${esc(p.name)}" aria-label="Name" maxlength="60">`),
+      row('AI model', 'Standard is cheaper and fine for most tasks. Best is smarter and costs about four times as much.', seg('model', [['Standard', 'Standard'], ['Best', 'Best']], p.model)),
+      row('Anthropic key', S.key_protected ? 'Encrypted with your Windows login.' : 'Saved on this computer.', `<button class="btn small" id="disc">Disconnect</button>`)
+    ].join('');
+    case 'Personalization': return [
+      row('Theme', '', seg('theme', [['Light', 'Light'], ['Dark', 'Dark'], ['System', 'System']], p.theme)),
+      row('Accent color', '', `<div style="display:flex;gap:10px">${[['Green', '#0B6E5E'], ['Blue', '#2457D6'], ['Purple', '#6B3FD1'], ['Orange', '#D9631E'], ['Black', '#14141A']].map(([n, c]) => `<button type="button" class="dot ${p.accent.toLowerCase() === c.toLowerCase() ? 'on' : ''}" style="background:${c};color:${c}" aria-label="${n}" data-accent="${c}"></button>`).join('')}</div>`),
+      row('Text size', '', seg('textsize', [['Small', 'Small'], ['Medium', 'Medium'], ['Large', 'Large']], p.textsize)),
+      row('What should Nous call you?', '', `<input class="inp" data-inp="callme" value="${esc(p.callme)}" aria-label="Nickname" maxlength="40">`),
+      row('Greeting on the home screen', '', seg('greeting', [['Time of day', 'Time of day'], ['Casual', 'Casual'], ['Minimal', 'Minimal'], ['None', 'None']], p.greeting)),
+      row('Show recent tasks in the sidebar', '', tog('recent', p.recent)),
+      row('Show the Nous pointer while it works', 'A black and silver pointer with the OpenFSAI mark beside it, so you can follow what Nous is doing.', tog('cursor', p.cursor)),
+      row('About you and how you work', 'Nous reads this before every task. For example your classes, how you name files, or things to always do.', `<textarea class="ta" data-inp="about" maxlength="1500" aria-label="About you">${esc(p.about)}</textarea>`)
+    ].join('');
+    case 'Voice': return [
+      row('Voice input', 'Shows a microphone button. Speech is turned into text by the browser engine in this window, which sends audio over the internet to do it.', tog('voiceIn', p.voiceIn)),
+      row('Send when I stop talking', '', tog('autosend', p.autosend))
+    ].join('');
+    case 'Permissions': return `<div id="permrows">${permRows()}</div>`;
+    case 'Usage': return [
+      row('Spent today', 'An estimate from the amount of text and images used. Your Anthropic account has the exact figure.', `<div class="info"><b style="color:var(--text);font-size:16px">${money(S.spent_today)}</b></div>`),
+      row('Stop a task if it costs more than', 'A safety limit for each task.', seg('limit', [['$1', 1], ['$3', 3], ['$5', 5], ['$10', 10]], p.limit)),
+      row('Daily spending limit', 'Nous will not start a new task once you reach it.', seg('daily', [['$5', 5], ['$10', 10], ['$25', 25], ['No limit', null]], p.daily)),
+      row('Add credit or see exact costs', 'Opens your Anthropic account in your browser.', `<button class="btn small" id="bill">Open billing</button>`)
+    ].join('');
+    case 'Security': return [
+      row('PIN lock', S.pin_set ? 'Nous asks for your PIN when it opens.' : 'Ask for a PIN when Nous opens.',
+        S.pin_set ? `<div style="display:flex;gap:8px"><button class="btn small" id="pinchg">Change</button><button class="btn small" id="pinrm">Remove</button><button class="btn small" id="pinlock">Lock now</button></div>` : `<button class="btn small" id="pinset">Set a PIN</button>`),
+      row('Your Anthropic key', S.key_protected ? 'Encrypted with your Windows login and never shown.' : 'Saved in a file on this computer, not encrypted. Keep your Windows account private.', `<div class="info">${S.key_protected ? 'Encrypted' : 'Not encrypted'}</div>`),
+      row('Emergency stop', 'Stops Nous right away, from any window. Moving the mouse into a screen corner also stops it.', `<div class="info"><b style="color:var(--text)">Ctrl + Alt + Q</b></div>`),
+      row('Activity log', 'Every action Nous took, with times. Typed text is never logged, only its length.', `<button class="btn small" id="logs">Open folder</button>`),
+      row('Passwords and card numbers', 'Nous is told never to type passwords and asks you to. It also blocks card numbers itself.', `<div class="info">Protected</div>`)
+    ].join('');
+    case 'Privacy': return [
+      row('How Nous sees your screen', 'While a task runs, screenshots of your screen are sent to the AI so it can decide what to click.', ''),
+      row('Save my task history', 'Stored on this computer.', tog('hist', p.hist)),
+      row('Keep screenshots from finished tasks', 'Off by default. Screenshots are deleted when a task ends.', tog('shots', p.shots)),
+      row('Task history', '', `<button class="btn small" id="clear">Clear history</button>`)
+    ].join('');
+    case 'About': return [
+      row('Version', '', `<div class="info">Nous ${esc(S.version)}</div>`),
+      row('Made by', '', `<div class="info">OpenFSAI</div>`),
+      row('Updates', S.update ? 'Version ' + esc(S.update.version) + ' is available.' : 'Nous checks for a newer version when it opens.', S.update ? `<button class="btn small dark" id="upd">Get the update</button>` : `<div class="info">Up to date</div>`),
+      row('Terms of Use', '', `<button class="btn small" id="lt">Read</button>`),
+      row('Privacy Policy', '', `<button class="btn small" id="lp">Read</button>`)
+    ].join('');
+  }
+  return '';
+}
+function settingsHtml() {
+  return `<div class="page"><header><img class="logo" src="${logoSrc()}" alt="OpenFSAI"><button class="btn small" id="back">Back to Nous</button></header>
+  <div style="flex:1;min-height:0;display:flex"><nav class="setnav" id="setnav"></nav>
+  <div style="flex:1;overflow:auto;display:flex;justify-content:center"><div class="wide" style="padding:32px 20px 48px" id="setbody"></div></div></div></div>`;
+}
+function renderPanel() {
+  $('setnav').innerHTML = `<div class="label" style="padding:0 12px 8px">Settings</div>` + TABS.map((t) => `<button class="${t === tab ? 'on' : ''}" data-tab="${t}">${t}</button>`).join('');
+  $('setbody').innerHTML = `<div><h1>${tab}</h1><div class="sub" style="margin-top:6px">${SUBS[tab]}</div></div><div class="group">${panel()}</div>` +
+    (tab === 'Permissions' ? `<div class="note">${PERM_NOTE}</div>` : '') +
+    (tab === 'Usage' ? `<div class="note">Limits are checked against estimated cost, so they can be a little off. Set a spending limit in your Anthropic account too.</div>` : '');
+  $('setnav').querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { tab = b.dataset.tab; renderPanel(); });
+  const body = $('setbody');
+  body.querySelectorAll('[data-seg]').forEach((b) => b.onclick = async () => { await setPref({ [b.dataset.seg]: JSON.parse(b.dataset.val) }); renderPanel(); });
+  body.querySelectorAll('[data-tog]').forEach((b) => b.onclick = async () => { await setPref({ [b.dataset.tog]: !S.prefs[b.dataset.tog] }); renderPanel(); });
+  body.querySelectorAll('[data-accent]').forEach((b) => b.onclick = async () => { await setPref({ accent: b.dataset.accent }); renderPanel(); });
+  body.querySelectorAll('[data-inp]').forEach((i) => i.addEventListener('change', () => setPref({ [i.dataset.inp]: i.value })));
+  if (tab === 'Permissions') bindPerm(body);
+  const on = (id, fn) => { const e = $(id); if (e) e.onclick = fn; };
+  on('disc', () => confirmBox('Disconnect your key?', 'Nous will stop working until you connect a key again.', 'Disconnect', async () => {
+    const r = await api('/api/disconnect', {}); if (!r.ok) return toast(r.error); S = await api('/api/state'); route(); }));
+  on('bill', () => api('/api/open_url', { which: 'billing' }));
+  on('upd', () => api('/api/open_url', { which: 'update' }));
+  on('lt', () => showLegal('terms'));
+  on('lp', () => showLegal('privacy'));
+  on('logs', async () => { const r = await api('/api/open_logs', {}); if (!r.ok) toast(r.error || 'Could not open the folder.'); });
+  on('clear', () => confirmBox('Clear your task history?', 'This also deletes the activity log. It cannot be undone.', 'Clear', async () => {
+    const r = await api('/api/clear_history', {}); if (!r.ok) return toast(r.error); S = await api('/api/state'); showCurrent = false; viewed = null; toast('History cleared.'); }));
+  on('pinset', () => pinBox('set'));
+  on('pinchg', () => pinBox('change'));
+  on('pinrm', () => pinBox('remove'));
+  on('pinlock', async () => { await api('/api/pin', { action: 'lock' }); S = await api('/api/state'); route(); });
+}
+function bindSettings() {
+  $('back').onclick = () => go('home');
+  renderPanel();
+}
+
+/* ---------- small dialogs ---------- */
+function closeLayer() { $('layer').innerHTML = ''; }
+function confirmBox(title, text, okLabel, fn) {
+  $('layer').innerHTML = `<div class="modal"><div class="card" role="dialog" aria-modal="true"><div><h3>${esc(title)}</h3><p style="margin-top:6px">${esc(text)}</p></div>
+  <div class="row-btns"><button class="btn danger" id="ok">${esc(okLabel)}</button><button class="btn" id="no">Cancel</button></div></div></div>`;
+  $('no').onclick = closeLayer; $('ok').onclick = async () => { closeLayer(); await fn(); };
+}
+function pinBox(mode) {
+  const old = mode !== 'set';
+  $('layer').innerHTML = `<div class="modal"><div class="card" role="dialog" aria-modal="true"><h3>${mode === 'remove' ? 'Remove your PIN' : mode === 'change' ? 'Change your PIN' : 'Set a PIN'}</h3>
+  ${old ? '<input id="p1" class="field" type="password" inputmode="numeric" placeholder="Current PIN" autocomplete="off">' : ''}
+  ${mode !== 'remove' ? '<input id="p2" class="field" type="password" inputmode="numeric" placeholder="New PIN (4 to 8 digits)" autocomplete="off">' : ''}
+  <div class="err" id="pe"></div><div class="row-btns"><button class="btn dark" id="ok">Save</button><button class="btn" id="no">Cancel</button></div></div></div>`;
+  $('no').onclick = closeLayer;
+  $('ok').onclick = async () => {
+    const body = mode === 'remove' ? { action: 'clear', pin: $('p1').value } : { action: 'set', pin: $('p2').value, old: old ? $('p1').value : '' };
+    const r = await api('/api/pin', body);
+    if (!r.ok) { $('pe').textContent = r.error || 'That did not work.'; return; }
+    closeLayer(); S = await api('/api/state'); renderPanel(); toast(mode === 'remove' ? 'PIN removed.' : 'PIN saved.');
+  };
+}
+
+/* ---------- routing and polling ---------- */
+function route() {
+  if (!S) return;
+  applyLook();
+  let next;
+  if (S.locked) next = 'lock';
+  else if (S.prefs.terms !== S.legal_version) next = 'terms';
+  else if (!S.connected) next = 'connect';
+  else if (!S.prefs.setup_done) next = 'setup';
+  else next = (screen === 'settings') ? 'settings' : 'home';
+  if (next !== screen) go(next);
+}
+document.addEventListener('click', (e) => {
+  if (e.target && e.target.id === 'go') { if (screen === 'lock') doUnlock(); else if (screen === 'connect') doConnect(); }
+  if (e.target && e.target.id === 'getkey') api('/api/open_url', { which: 'keys' });
+});
+let failures = 0;
+async function poll() {
+  try {
+    S = await api('/api/state'); failures = 0;
+    const g = document.querySelector('.gone'); if (g) g.remove();
+    const wasLocked = screen === 'lock';
+    if (S.locked && screen !== 'lock') route();
+    else if (!S.locked && wasLocked) { /* waits for unlock */ }
+    else if (!S.locked) { if (screen === '' || (screen === 'terms' && S.prefs.terms === S.legal_version) || (screen === 'connect' && S.connected) || (screen === 'setup' && S.prefs.setup_done) || (screen === 'home' && !S.connected)) route(); update(); }
+  } catch (e) {
+    if (++failures >= 4 && !document.querySelector('.gone')) {
+      const g = document.createElement('div'); g.className = 'gone';
+      g.textContent = 'Nous has stopped. You can close this window.'; document.body.appendChild(g);
+    }
+  }
+}
+(async function init() {
+  try { S = await api('/api/state'); } catch (e) { S = null; }
+  if (!S) { document.body.innerHTML = '<div class="gone">Open Nous from its own launcher.</div>'; return; }
+  route();
+  setInterval(poll, 700);
+})();
+</script>
+<div id="mini"></div>
+</body>
+</html>

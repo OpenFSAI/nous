@@ -1,0 +1,126 @@
+"""Does the real clicking and typing on the user's computer (Windows first)."""
+import base64
+import io
+import math
+import time
+
+KEY_MAP = {
+    "return": "enter", "escape": "esc", "super": "win", "page_down": "pagedown",
+    "page_up": "pageup", "backspace": "backspace", "delete": "delete", "tab": "tab",
+    "space": "space", "up": "up", "down": "down", "left": "left", "right": "right",
+    "control": "ctrl", "ctrl": "ctrl", "alt": "alt", "shift": "shift",
+}
+
+
+def scale_factor(width: int, height: int) -> float:
+    """Keep screenshots inside the API's size limits (conservative values from the docs)."""
+    return min(1.0, 1568 / max(width, height), math.sqrt(1_150_000 / (width * height)))
+
+
+def _map_key(k: str) -> str:
+    return KEY_MAP.get(k.strip().lower(), k.strip().lower())
+
+
+class Executor:
+    def __init__(self):
+        try:  # make coordinates match real pixels on high-DPI Windows screens
+            import ctypes
+            ctypes.windll.user32.SetProcessDPIAware()
+        except Exception:
+            pass
+        import pyautogui
+        pyautogui.FAILSAFE = True   # slam the mouse into a screen corner to abort
+        pyautogui.PAUSE = 0.05
+        self.pg = pyautogui
+        w, h = pyautogui.size()
+        self.scale = scale_factor(w, h)
+        self.size = (w, h)
+
+    def _shot(self):
+        img = self.pg.screenshot()
+        sw, sh = int(img.width * self.scale), int(img.height * self.scale)
+        if self.scale < 1.0:
+            img = img.resize((sw, sh))
+        buf = io.BytesIO()
+        img.convert("RGB").save(buf, format="JPEG", quality=80)  # much smaller than PNG, so it uploads faster
+        return base64.b64encode(buf.getvalue()).decode()
+
+    def screenshot_block(self):
+        return [{"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
+                                              "data": self._shot()}}]
+
+    def _xy(self, coord):
+        if not coord:
+            return None
+        return int(coord[0] / self.scale), int(coord[1] / self.scale)
+
+    def run(self, name: str, inp: dict):
+        pg = self.pg
+        if name == "screenshot":
+            return self.screenshot_block()
+        if name == "zoom":
+            x0, y0, x1, y1 = [int(v / self.scale) for v in inp["region"]]
+            img = pg.screenshot(region=(x0, y0, x1 - x0, y1 - y0))
+            buf = io.BytesIO()
+            img.save(buf, format="PNG")
+            return [{"type": "image", "source": {"type": "base64", "media_type": "image/png",
+                                                  "data": base64.b64encode(buf.getvalue()).decode()}}]
+        if name in ("left_click", "right_click", "middle_click", "double_click", "triple_click"):
+            xy = self._xy(inp.get("coordinate"))
+            button = {"left_click": "left", "right_click": "right", "middle_click": "middle",
+                      "double_click": "left", "triple_click": "left"}[name]
+            clicks = {"double_click": 2, "triple_click": 3}.get(name, 1)
+            mods = [_map_key(m) for m in (inp.get("text") or "").split("+") if m]
+            for m in mods:
+                pg.keyDown(m)
+            try:
+                if xy:
+                    pg.click(xy[0], xy[1], clicks=clicks, button=button)
+                else:
+                    pg.click(clicks=clicks, button=button)
+            finally:
+                for m in reversed(mods):
+                    pg.keyUp(m)
+            return "OK"
+        if name == "mouse_move":
+            xy = self._xy(inp["coordinate"])
+            pg.moveTo(xy[0], xy[1])
+            return "OK"
+        if name == "left_click_drag":
+            s = self._xy(inp["start_coordinate"])
+            e = self._xy(inp["coordinate"])
+            pg.moveTo(s[0], s[1])
+            pg.dragTo(e[0], e[1], duration=0.4, button="left")
+            return "OK"
+        if name == "cursor_position":
+            x, y = pg.position()
+            return f"X={int(x * self.scale)}, Y={int(y * self.scale)}"
+        if name == "scroll":
+            xy = self._xy(inp.get("coordinate"))
+            if xy:
+                pg.moveTo(xy[0], xy[1])
+            amt = int(inp.get("scroll_amount", 3))
+            d = inp.get("scroll_direction", "down")
+            if d in ("up", "down"):
+                pg.scroll(amt * 120 if d == "up" else -amt * 120)
+            else:
+                pg.hscroll(amt * 120 if d == "right" else -amt * 120)
+            return "OK"
+        if name == "type":
+            text = inp["text"]
+            if text.isascii():
+                pg.write(text, interval=0.008)
+            else:
+                import pyperclip  # optional: needed only for non-ASCII text
+                pyperclip.copy(text)
+                pg.hotkey("ctrl", "v")
+            return "OK"
+        if name == "key":
+            keys = [_map_key(k) for k in inp["text"].replace(" ", "").split("+")]
+            for _ in range(int(inp.get("repeat", 1))):
+                pg.hotkey(*keys)
+            return "OK"
+        if name == "wait":
+            time.sleep(min(float(inp.get("duration", 1)), 30))
+            return "OK"
+        raise ValueError(f"Unimplemented action: {name}")

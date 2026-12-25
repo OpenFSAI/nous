@@ -1,0 +1,8 @@
+__pycache__/
+nous_logs/
+nous_settings.json
+.installed-*
+build/
+dist/
+release/
+*.spec
