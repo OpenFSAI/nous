@@ -120,7 +120,7 @@ input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px soli
 
 #mini{position:fixed;inset:0;z-index:50;background:var(--bg);display:none;flex-direction:column;gap:10px;padding:14px 16px;font-size:13px}
 #mini.on{display:flex}
-#mini img{height:20px;align-self:flex-start}
+#mini img{height:24px;width:auto;align-self:flex-start;flex-shrink:0}
 #mini .t{flex:1;overflow:auto;color:var(--text);line-height:1.4}
 #mini .t b{display:block;margin-bottom:3px}
 #mini .r{display:flex;gap:8px}
@@ -180,6 +180,7 @@ function applyLook() {
   document.querySelectorAll('img.logo').forEach((i) => { i.src = theme === 'Dark' ? '/logo-white.png' : '/logo.png'; });
 }
 const logoSrc = () => (document.documentElement.dataset.theme === 'dark' ? '/logo-white.png' : '/logo.png');
+const markSrc = () => (document.documentElement.dataset.theme === 'dark' ? '/mark-white.png' : '/mark.png');
 
 async function setPref(patch) {
   const perm = patch.perm ? Object.assign({}, S.prefs.perm, patch.perm) : null;
@@ -224,9 +225,9 @@ function go(next) {
 }
 
 function lockHtml() {
-  return `<div class="page"><div class="body"><div class="narrow" style="text-align:center;align-items:center">
+  return `<div class="page"><div class="body"><div class="narrow">
   <img class="logo" src="${logoSrc()}" alt="OpenFSAI"><h1>Enter your PIN</h1>
-  <input id="pin" class="field" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" style="text-align:center">
+  <input id="pin" class="field" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" autofocus>
   <div id="e" class="err"></div><button class="btn dark" id="go" style="width:100%;border-radius:10px;height:48px">Unlock</button></div></div></div>`;
 }
 document.addEventListener('keydown', (e) => {
@@ -470,7 +471,7 @@ function updateMini() {
   if (m.dataset.k !== k) {
     m.dataset.k = k;
     m.classList.toggle('pill', !p);
-    m.innerHTML = `<img src="${logoSrc()}" alt=""><div class="t">${body}</div><div class="r">${btns}</div>`;
+    m.innerHTML = `<img src="${markSrc()}" alt=""><div class="t">${body}</div><div class="r">${btns}</div>`;
     m.querySelectorAll('[data-a]').forEach((b) => b.onclick = () => {
       if (b.dataset.a === 'stop') api('/api/stop', {});
       else api('/api/answer', { id: S.prompt.id, approve: b.dataset.a === '1' });
@@ -569,7 +570,7 @@ function panel() {
   const p = S.prefs;
   switch (tab) {
     case 'General': return [
-      row('Name', '', `<input class="inp" data-inp="name" value="${esc(p.name)}" aria-label="Name" maxlength="60">`),
+      row('Name', '', `<input class="inp" data-inp="name" value="${esc(p.name)}" aria-label="Name" maxlength="60" placeholder="Optional">`),
       row('AI model', 'Fast is the cheapest and good for simple tasks. Standard is more careful and costs about 20 times as much. Best is smartest and costs about 80 times as much.', seg('model', [['Fast', 'Fast'], ['Standard', 'Standard'], ['Best', 'Best']], p.model)),
       row('Anthropic key', S.key_protected ? 'Encrypted with your Windows login.' : 'Saved on this computer.', `<button class="btn small" id="disc">Disconnect</button>`)
     ].join('');
@@ -577,11 +578,11 @@ function panel() {
       row('Theme', '', seg('theme', [['Light', 'Light'], ['Dark', 'Dark'], ['System', 'System']], p.theme)),
       row('Accent color', '', `<div style="display:flex;gap:10px">${[['Green', '#0B6E5E'], ['Blue', '#2457D6'], ['Purple', '#6B3FD1'], ['Orange', '#D9631E'], ['Black', '#14141A']].map(([n, c]) => `<button type="button" class="dot ${p.accent.toLowerCase() === c.toLowerCase() ? 'on' : ''}" style="background:${c};color:${c}" aria-label="${n}" data-accent="${c}"></button>`).join('')}</div>`),
       row('Text size', '', seg('textsize', [['Small', 'Small'], ['Medium', 'Medium'], ['Large', 'Large']], p.textsize)),
-      row('What should Nous call you?', '', `<input class="inp" data-inp="callme" value="${esc(p.callme)}" aria-label="Nickname" maxlength="40">`),
+      row('What should Nous call you?', '', `<input class="inp" data-inp="callme" value="${esc(p.callme)}" aria-label="Nickname" maxlength="40" placeholder="Optional">`),
       row('Greeting on the home screen', '', seg('greeting', [['Time of day', 'Time of day'], ['Casual', 'Casual'], ['Minimal', 'Minimal'], ['None', 'None']], p.greeting)),
       row('Show recent tasks in the sidebar', '', tog('recent', p.recent)),
       row('Show the Nous pointer while it works', 'A black and silver pointer with the OpenFSAI mark beside it, so you can follow what Nous is doing.', tog('cursor', p.cursor)),
-      row('About you and how you work', 'Nous reads this before every task. For example your classes, how you name files, or things to always do.', `<textarea class="ta" data-inp="about" maxlength="1500" aria-label="About you">${esc(p.about)}</textarea>`)
+      row('About you and how you work', 'Nous reads this before every task. For example your classes, how you name files, or things to always do.', `<textarea class="ta" data-inp="about" maxlength="1500" aria-label="About you" placeholder="Optional. For example: I am a college student. Save files in Documents.">${esc(p.about)}</textarea>`)
     ].join('');
     case 'Voice': return [
       row('Voice input', 'Shows a microphone button. Speech is turned into text by the browser engine in this window, which sends audio over the internet to do it.', tog('voiceIn', p.voiceIn)),
@@ -611,6 +612,7 @@ function panel() {
     case 'About': return [
       row('Version', '', `<div class="info">Nous ${esc(S.version)}</div>`),
       row('Made by', '', `<div class="info">OpenFSAI</div>`),
+      row('Contact', 'Questions, bugs or feedback.', `<div class="info">contact@openfsai.com</div>`),
       row('Updates', S.update ? 'Version ' + esc(S.update.version) + ' is available.' : 'Nous checks for a newer version when it opens.', S.update ? `<button class="btn small dark" id="upd">Get the update</button>` : `<div class="info">Up to date</div>`),
       row('Terms of Use', '', `<button class="btn small" id="lt">Read</button>`),
       row('Privacy Policy', '', `<button class="btn small" id="lp">Read</button>`)

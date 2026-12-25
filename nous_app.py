@@ -209,7 +209,7 @@ def window_compact(tall=False):
     try:
         h = _find_window()
         if h:
-            _place(h, 440, 320 if tall else 130, True, True)
+            _place(h, 440, 210 if tall else 130, True, True)
     except Exception:
         pass
 
@@ -734,7 +734,7 @@ def make_handler(app, port):
             u = urlparse(self.path)
             if u.path == "/":
                 return self._send(200, open(os.path.join(APP_DIR, "ui", "index.html"), "rb").read(), "text/html; charset=utf-8")
-            if u.path in ("/logo.png", "/logo-white.png", "/icon.png", "/favicon.png"):
+            if u.path in ("/logo.png", "/logo-white.png", "/icon.png", "/favicon.png", "/mark.png", "/mark-white.png"):
                 return self._send(200, open(os.path.join(APP_DIR, "ui", u.path[1:]), "rb").read(), "image/png")
             if u.path == "/api/state":
                 if not self._authed():

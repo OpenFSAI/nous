@@ -7,7 +7,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 KEY = (1, 1, 1)  # colour that becomes see-through
 
 
-def build_image(scale=4):
+def build_image(scale=4, ui=1.0):
     """Returns a PIL image: arrow with its tip at (PAD, PAD), logo badge to the right."""
     from PIL import Image, ImageDraw
     S = scale
@@ -25,14 +25,13 @@ def build_image(scale=4):
     d.ellipse([(cx - r) * S, (cy - r) * S, (cx + r) * S, (cy + r) * S], fill=(192, 196, 204))
     d.ellipse([(cx - r + 1.6) * S, (cy - r + 1.6) * S, (cx + r - 1.6) * S, (cy + r - 1.6) * S], fill=(228, 230, 235))
     try:
-        logo = Image.open(os.path.join(HERE, "ui", "logo.png")).convert("RGBA")
-        mark = logo.crop((0, 0, 236, 208))
+        mark = Image.open(os.path.join(HERE, "ui", "mark.png")).convert("RGBA")
         side = int(19 * S)
-        mark = mark.resize((int(side * 236 / 208), side), Image.LANCZOS)
+        mark = mark.resize((int(side * mark.width / mark.height), side), Image.LANCZOS)
         img.paste(mark, (int((cx - mark.width / S / 2) * S), int((cy - side / S / 2) * S)), mark)
     except Exception:
         pass
-    return img.resize((W, H), Image.LANCZOS), PAD
+    return img.resize((max(1, round(W * ui)), max(1, round(H * ui))), Image.LANCZOS), round(PAD * ui)
 
 
 class CursorOverlay:
@@ -59,7 +58,12 @@ class CursorOverlay:
                 ctypes.windll.user32.SetProcessDPIAware()
             except Exception:
                 pass
-            img, pad = build_image()
+            ui = 1.0
+            try:  # bigger on high-DPI screens so it stays the same visual size
+                ui = max(1.0, min(2.5, ctypes.windll.user32.GetDpiForSystem() / 96.0))
+            except Exception:
+                pass
+            img, pad = build_image(ui=ui)
             root = tk.Tk()
             root.overrideredirect(True)
             root.attributes("-topmost", True)
