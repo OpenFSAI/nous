@@ -1,7 +1,7 @@
 """Terms of Use and Privacy Policy shown inside Nous. DRAFT: have a lawyer review before wide release."""
 
 LEGAL_VERSION = "2026-12-25"
-CONTACT = "OpenFSAI, openfsai.com"  # put a real contact email here before a wide release
+CONTACT = "OpenFSAI, contact@openfsai.com"
 
 TERMS = f"""Nous Terms of Use
 Last updated: December 25, 2026
