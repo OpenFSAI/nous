@@ -583,6 +583,18 @@ class App:
         with self.lock:
             return [h for h in reversed(self.history) if (h.get("thread") or h["id"]) == tid]
 
+    def delete_thread(self, tid):
+        """Remove one tab (conversation) from history and from the follow-up memory."""
+        if not (isinstance(tid, str) and re.fullmatch(r"[A-Za-z0-9]{6,32}", tid)):
+            return False
+        with self.lock:
+            before = len(self.history)
+            self.history = [h for h in self.history if (h.get("thread") or h["id"]) != tid]
+            self.mem.pop(tid, None)
+            if len(self.history) != before:
+                _write_json(self.hist_path, self.history)
+            return len(self.history) != before
+
     def clear_history(self):
         with self.lock:
             self.history = []
@@ -819,6 +831,12 @@ def route(app, path, b):
     if path == "/api/stop":
         r.stop_now()
         return 200, {"ok": True}
+    if path == "/api/delete_thread":
+        tid = str(b.get("thread", ""))
+        t = r.task or {}
+        if r.running() and t.get("thread") == tid:
+            return 200, {"ok": False, "error": "Stop the current task first."}
+        return 200, {"ok": bool(app.delete_thread(tid))}
     if path == "/api/clear_history":
         if r.running():
             return 200, {"ok": False, "error": "Stop the current task first."}

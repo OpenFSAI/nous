@@ -26,6 +26,11 @@ input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px soli
 .label{font-size:12px;color:var(--muted);padding:6px 12px 0}
 .hist{display:block;width:100%;height:36px;padding:0 12px;border:0;border-radius:8px;background:transparent;font-size:14px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hist:hover,.hist.on{background:var(--hover)}
+.hrow{position:relative}
+.hrow .hist{padding-right:34px}
+.hx{position:absolute;right:6px;top:6px;width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:17px;line-height:1;cursor:pointer;opacity:0}
+.hrow:hover .hx,.hx:focus-visible{opacity:1}
+.hx:hover{background:var(--border);color:var(--text)}
 .grow{flex:1}
 .avatar{width:30px;height:30px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0}
 .main{flex:1;min-width:0;position:relative;display:flex;flex-direction:column}
@@ -489,13 +494,25 @@ function updateHome() {
   const latest = new Map(); S.history.forEach((x) => { if (!latest.has(x.thread)) latest.set(x.thread, x.time); });
   const tabs = [...seen.values()].sort((a, b) => latest.get(b.thread) - latest.get(a.thread));
   const onThread = viewed ? viewed.thread : (showCurrent ? curThread : null);
-  const hist = tabs.map((h) => `<button class="hist ${onThread === h.thread ? 'on' : ''}" data-id="${h.thread}" title="${esc(h.text)}">${esc(h.text)}</button>`).join('');
+  const hist = tabs.map((h) => `<div class="hrow"><button class="hist ${onThread === h.thread ? 'on' : ''}" data-id="${h.thread}" title="${esc(h.text)}">${esc(h.text)}</button><button class="hx" data-del="${h.thread}" title="Delete this tab" aria-label="Delete this tab">\u00d7</button></div>`).join('');
   const hk = hist + (tabs.length ? '' : '<div class="note" style="padding:6px 12px">Your tasks show up here.</div>');
   if ($('recent').dataset.k !== hk) {
     $('recent').innerHTML = hk; $('recent').dataset.k = hk;
     $('recent').querySelectorAll('[data-id]').forEach((b) => b.onclick = async () => {
       if (running()) return;
       curThread = b.dataset.id; viewed = { thread: curThread }; showCurrent = false; turnsKey = ''; lastKey = ''; updateHome();
+    });
+    $('recent').querySelectorAll('[data-del]').forEach((b) => b.onclick = (ev) => {
+      ev.stopPropagation();
+      const id = b.dataset.del;
+      if (running() && S.task && S.task.thread === id) return toast('Stop the current task first.');
+      confirmBox('Delete this tab?', 'This removes the conversation from your history. It cannot be undone.', 'Delete', async () => {
+        const r = await api('/api/delete_thread', { thread: id });
+        if (!r.ok) return toast(r.error || 'Could not delete that tab.');
+        S = await api('/api/state');
+        if ((viewed && viewed.thread === id) || curThread === id) { curThread = newId(); turns = []; viewed = null; showCurrent = false; greeting = newGreeting(); }
+        turnsKey = ''; lastKey = ''; updateHome(); toast('Tab deleted.');
+      });
     });
   }
   const shownThread = viewed ? viewed.thread : (showCurrent ? curThread : null);

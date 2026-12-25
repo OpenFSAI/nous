@@ -224,7 +224,20 @@ try:
     chk("pin can be removed", api("/api/pin", {"action": "clear", "pin": "4821"})["ok"] is True)
     api("/api/prefs", {"patch": {"daily": 5}})
     chk("daily limit saved", api("/api/state")["prefs"]["daily"] == 5)
+    # seed two tabs by writing the history file the server reads, then restarting is overkill: use the App class directly
+    _a = na.App()
+    _a.history = [
+        {"id": "i1", "thread": "tabaaa111", "text": "one", "time": 3, "status": "done", "cost": 0.01},
+        {"id": "i2", "thread": "tabaaa111", "text": "two", "time": 2, "status": "done", "cost": 0.01},
+        {"id": "i3", "thread": "tabbbb222", "text": "three", "time": 1, "status": "done", "cost": 0.01},
+    ]
+    _a.mem["tabaaa111"] = [{"text": "one", "answer": "", "id": "i1"}]
+    chk("delete tab removes all its turns", _a.delete_thread("tabaaa111") and [h["id"] for h in _a.history] == ["i3"])
+    chk("delete tab clears its follow-up memory", "tabaaa111" not in _a.mem)
+    chk("delete tab leaves other tabs alone", _a.thread_turns("tabbbb222") != [])
+    chk("delete unknown or invalid tab does nothing", _a.delete_thread("nope") is False and _a.delete_thread("../x") is False and len(_a.history) == 1)
     chk("history can be cleared", api("/api/clear_history", {})["ok"] is True and api("/api/state")["history"] == [])
+    chk("delete tab route answers", api("/api/delete_thread", {"thread": "zzzzzz1"})["ok"] is False)
     chk("key can be disconnected", api("/api/disconnect", {})["ok"] is True and api("/api/state")["connected"] is False)
 finally:
     srv.terminate()
