@@ -58,7 +58,7 @@ DEFAULT_PERM = {"files": "Ask first", "del": "Ask first", "web": "Ask first",
 DEFAULT_PREFS = {
     "name": "", "callme": "", "theme": "Light", "accent": "#0B6E5E", "textsize": "Medium",
     "greeting": "Time of day", "recent": True, "about": "", "voiceIn": True, "autosend": True,
-    "model": "Standard", "effort": "Medium", "limit": 3, "cursor": True, "daily": None, "hist": True, "shots": False,
+    "model": "Standard", "effort": "Low", "limit": 3, "cursor": True, "daily": None, "hist": True, "shots": False,
     "setup_done": False, "terms": "", "perm": dict(DEFAULT_PERM),
 }
 PREF_CHECKS = {

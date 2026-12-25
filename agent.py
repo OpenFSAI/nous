@@ -10,10 +10,30 @@ OLD_SHOT = "[older screenshot removed to save cost]"
 
 
 def estimate_cost(model, usage) -> float:
+    """Dollar estimate. Cached input is cheaper: reads cost 10%, writes cost 125% of normal input."""
     if usage is None:
         return 0.0
     pin, pout = PRICES.get(model, (8.0, 40.0))
-    return (getattr(usage, "input_tokens", 0) * pin + getattr(usage, "output_tokens", 0) * pout) / 1_000_000
+    fresh = getattr(usage, "input_tokens", 0) or 0
+    wrote = getattr(usage, "cache_creation_input_tokens", 0) or 0
+    read = getattr(usage, "cache_read_input_tokens", 0) or 0
+    out = getattr(usage, "output_tokens", 0) or 0
+    return ((fresh + 1.25 * wrote + 0.1 * read) * pin + out * pout) / 1_000_000
+
+
+def mark_cache(messages) -> None:
+    """Keep one cache breakpoint on the newest message so earlier steps (screenshots included) are billed at the cheap cached rate."""
+    for m in messages:
+        c = m.get("content") if isinstance(m, dict) else None
+        if isinstance(c, list):
+            for b in c:
+                if isinstance(b, dict):
+                    b.pop("cache_control", None)
+    last = messages[-1] if messages else None
+    if isinstance(last, dict):
+        c = last.get("content")
+        if isinstance(c, list) and c and isinstance(c[-1], dict):
+            c[-1]["cache_control"] = {"type": "ephemeral"}
 
 
 def trim_screenshots(messages, keep: int) -> None:
@@ -89,14 +109,16 @@ def run_task(task: str, s: Settings, client, executor, log, stop_event, ask_user
         if s.trim_history:  # off by default: editing old messages breaks the API's signed thinking blocks
             trim_screenshots(messages, s.keep_screenshots)
         kw = {"output_config": {"effort": s.effort}} if getattr(s, "effort", "") else {}
+        mark_cache(messages)
+        sysblock = [{"type": "text", "text": SYSTEM + system_extra, "cache_control": {"type": "ephemeral"}}]
         try:
-            response = client.messages.create(model=s.model, max_tokens=4096, system=SYSTEM + system_extra,
+            response = client.messages.create(model=s.model, max_tokens=4096, system=sysblock,
                                               messages=messages, tools=TOOLS, **kw)
         except Exception as e:  # this model may not offer that effort level: say so once and carry on without it
             if kw and "effort" in str(e).lower():
                 log.event("effort_unsupported", effort=s.effort, error=str(e)[:200])
                 s.effort = ""
-                response = client.messages.create(model=s.model, max_tokens=4096, system=SYSTEM + system_extra,
+                response = client.messages.create(model=s.model, max_tokens=4096, system=sysblock,
                                                   messages=messages, tools=TOOLS)
             else:
                 raise
