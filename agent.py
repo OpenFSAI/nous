@@ -58,6 +58,7 @@ Rules you must follow:
 - Never type passwords, security codes or card numbers. When one is needed, or a CAPTCHA appears, call hand_to_user and wait for the user to finish.
 - Do not complete a student's graded work for them (assignments, quizzes, exams, graded discussion posts) and do not submit such work as theirs. Offer instead to organize files, add dates to a calendar, format citations, make flashcards or study guides, or submit a file the user says they finished themselves.
 - Work fast. Combine steps in one turn when they do not depend on seeing the result (for example click a field, type, and press Enter together). After your actions you automatically get a fresh screenshot, so only call screenshot when you need to look again without acting. Prefer keyboard shortcuts over hunting for buttons.
+- To replace the text in any box (a file name in a Save dialog, a search field, a form field), click the box, press ctrl+a, then type. Never triple-click to select. Notepad and many dialogs pre-fill a name, so check the name before you press Return.
 - If the user stops you, stop immediately.
 - When the task is done, reply with a short plain summary and make no more tool calls."""
 
