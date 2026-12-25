@@ -69,7 +69,7 @@ def check_approval(kind: str, amount, s: Settings) -> Decision:
         if s.purchases == "always_allow":
             return Decision("allow", "The user allows purchases without asking. Card details still need the user.")
         if s.purchases == "never_allowed":
-            return Decision("deny", "The user does not allow purchases.")
+            return Decision("deny", "Blocked by the user's settings (Spend money is set to Never). This is a setting, not a live answer. Do not buy; tell the user it was blocked by their settings.")
         if s.purchases == "cap" and amount is not None and 0 < amount <= s.buy_cap:
             return Decision("allow", f"Within the ${s.buy_cap:.2f} cap.")
         return Decision("ask", "Purchase needs the user's approval.")
@@ -81,13 +81,13 @@ def check_approval(kind: str, amount, s: Settings) -> Decision:
         return Decision("ask", "Sending needs the user's approval.")
     if kind == "post_public":
         if s.post_public == "never_allowed":
-            return Decision("deny", "The user does not allow public posting.")
+            return Decision("deny", "Blocked by the user's settings (posting is set to Never). This is a setting, not a live answer. Do not post; tell the user it was blocked by their settings.")
         return Decision("ask", "Posting publicly needs the user's approval.")
     if kind == "delete":
         if s.delete == "always_allow":
             return Decision("allow", "The user allows deleting without asking.")
         if s.delete == "never_allowed":
-            return Decision("deny", "The user does not allow deleting.")
+            return Decision("deny", "Blocked by the user's settings (Delete files is set to Never). This is a setting, not a live answer. Do not delete; tell the user it was blocked by their settings.")
         return Decision("ask", "Deleting needs the user's approval.")
     # Anything else the agent flags as consequential: always ask.
     return Decision("ask", "The agent flagged this step as consequential.")

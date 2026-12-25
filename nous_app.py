@@ -73,7 +73,7 @@ PREF_CHECKS = {
     "voiceIn": lambda v: isinstance(v, bool),
     "autosend": lambda v: isinstance(v, bool),
     "model": lambda v: v in ("Standard", "Best"),
-    "limit": lambda v: v in (1, 3, 5, 10),
+    "limit": lambda v: v in (0.1, 0.25, 1, 3, 5, 10),
     "daily": lambda v: v is None or v in (5, 10, 25),
     "hist": lambda v: isinstance(v, bool),
     "shots": lambda v: isinstance(v, bool),
