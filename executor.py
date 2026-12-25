@@ -15,7 +15,7 @@ KEY_MAP = {
 
 def scale_factor(width: int, height: int) -> float:
     """Keep screenshots inside the API's size limits (conservative values from the docs)."""
-    return min(1.0, 1568 / max(width, height), math.sqrt(1_150_000 / (width * height)))
+    return min(1.0, 1568 / max(width, height), math.sqrt(920_000 / (width * height)))
 
 
 def _map_key(k: str) -> str:

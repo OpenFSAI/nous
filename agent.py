@@ -5,7 +5,7 @@ import policy
 from settings import Settings
 
 # Dollars per million tokens (input, output). Unknown models use the highest price, to be safe.
-PRICES = {"claude-fable-5-2": (8.0, 40.0), "claude-sonnet-5-5": (2.0, 10.0)}
+PRICES = {"claude-fable-5-2": (8.0, 40.0), "claude-sonnet-5-5": (2.0, 10.0), "claude-haiku-5-5": (0.10, 0.50)}
 OLD_SHOT = "[older screenshot removed to save cost]"
 
 

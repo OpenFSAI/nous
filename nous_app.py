@@ -58,7 +58,7 @@ DEFAULT_PERM = {"files": "Ask first", "del": "Ask first", "web": "Ask first",
 DEFAULT_PREFS = {
     "name": "", "callme": "", "theme": "Light", "accent": "#0B6E5E", "textsize": "Medium",
     "greeting": "Time of day", "recent": True, "about": "", "voiceIn": True, "autosend": True,
-    "model": "Standard", "effort": "Low", "limit": 3, "cursor": True, "daily": None, "hist": True, "shots": False,
+    "model": "Fast", "effort": "Low", "limit": 3, "cursor": True, "daily": None, "hist": True, "shots": False,
     "setup_done": False, "terms": "", "perm": dict(DEFAULT_PERM),
 }
 PREF_CHECKS = {
@@ -72,7 +72,7 @@ PREF_CHECKS = {
     "about": lambda v: isinstance(v, str) and len(v) <= 1500,
     "voiceIn": lambda v: isinstance(v, bool),
     "autosend": lambda v: isinstance(v, bool),
-    "model": lambda v: v in ("Standard", "Best"),
+    "model": lambda v: v in ("Fast", "Standard", "Best"),
     "limit": lambda v: v in (0.1, 0.25, 1, 3, 5, 10),
     "daily": lambda v: v is None or v in (5, 10, 25),
     "hist": lambda v: isinstance(v, bool),
@@ -525,7 +525,7 @@ class App:
     def build_settings(self):
         p, perm = self.prefs, self.prefs["perm"]
         s = st.Settings()
-        s.model = "claude-fable-5-2" if p["model"] == "Best" else "claude-sonnet-5-5"
+        s.model = {"Best": "claude-fable-5-2", "Standard": "claude-sonnet-5-5"}.get(p["model"], "claude-haiku-5-5")
         s.effort = EFFORT_OF.get(p.get("effort"), "medium")
         s.max_cost_usd = float(p["limit"])
         s.purchases = KEY_OF[perm["money"]]

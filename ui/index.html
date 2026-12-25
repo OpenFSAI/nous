@@ -553,7 +553,7 @@ function panel() {
   switch (tab) {
     case 'General': return [
       row('Name', '', `<input class="inp" data-inp="name" value="${esc(p.name)}" aria-label="Name" maxlength="60">`),
-      row('AI model', 'Standard is cheaper and fine for most tasks. Best is smarter and costs about four times as much.', seg('model', [['Standard', 'Standard'], ['Best', 'Best']], p.model)),
+      row('AI model', 'Fast is the cheapest and good for simple tasks. Standard is more careful and costs about 20 times as much. Best is smartest and costs about 80 times as much.', seg('model', [['Fast', 'Fast'], ['Standard', 'Standard'], ['Best', 'Best']], p.model)),
       row('Anthropic key', S.key_protected ? 'Encrypted with your Windows login.' : 'Saved on this computer.', `<button class="btn small" id="disc">Disconnect</button>`)
     ].join('');
     case 'Personalization': return [
