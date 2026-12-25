@@ -34,6 +34,17 @@ jobs:
       - name: Build installer
         shell: pwsh
         run: ./installer/build.ps1 -Version ${{ steps.ver.outputs.version }}
+      - name: Smoke test the built app (starts Nous.exe, checks it answers)
+        shell: pwsh
+        run: |
+          $env:NOUS_FAKE = "1"; $env:NOUS_NO_WINDOW = "1"; $env:NOUS_PORT = "47999"; $env:NOUS_DATA = "$env:RUNNER_TEMP\nousdata"
+          $p = Start-Process -FilePath "dist\Nous\Nous.exe" -PassThru
+          Start-Sleep -Seconds 10
+          if ($p.HasExited) { throw "Nous.exe closed by itself (exit code $($p.ExitCode))" }
+          try { Invoke-WebRequest -Uri "http://127.0.0.1:47999/" -UseBasicParsing | Out-Null; $code = 200 } catch { $code = [int]$_.Exception.Response.StatusCode }
+          Stop-Process -Id $p.Id -Force
+          if ($code -ne 403) { throw "Expected the app to answer 403 without its token, got $code" }
+          Write-Host "Nous.exe is up and refuses requests without its token."
       - uses: actions/upload-artifact@v4
         with:
           name: Nous-Setup
