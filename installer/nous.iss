@@ -21,7 +21,6 @@ UninstallDisplayIcon={app}\Nous.exe
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-CloseApplications=yes
 
 [Tasks]
 Name: "desktopicon"; Description: "Add a Nous shortcut to my desktop"; Flags: checkedonce
