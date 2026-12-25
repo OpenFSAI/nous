@@ -184,19 +184,25 @@ try:
     st = api("/api/state")
     chk("state says connected and never contains the key", st["connected"] and "sk-ant-" not in json.dumps(st))
     chk("empty task refused", api("/api/task", {"text": "  "})["ok"] is False)
+    def waitfor(cond, t=20):
+        end = time.time() + t
+        while time.time() < end:
+            if cond(api("/api/state")):
+                break
+            time.sleep(0.3)
+        return api("/api/state")
+
     api("/api/task", {"text": "send an email please"})
-    time.sleep(1.6)
-    st = api("/api/state")
+    st = waitfor(lambda x: bool(x["prompt"]))
     chk("approval question appears", bool(st["prompt"]) and st["task"]["status"] == "waiting")
     api("/api/answer", {"id": st["prompt"]["id"], "approve": False})
-    time.sleep(2.2)
-    st = api("/api/state")
+    st = waitfor(lambda x: x["task"]["status"] != "waiting" and x["task"]["status"] != "working")
     chk("saying no ends the task without doing it", st["task"]["status"] == "done" and "did not send" in st["task"]["answer"])
     api("/api/task", {"text": "do a long thing"})
-    time.sleep(0.9)
+    waitfor(lambda x: x["task"] and x["task"]["status"] == "working" and x["task"]["text"] == "do a long thing")
+    time.sleep(0.6)
     api("/api/stop", {})
-    time.sleep(1.4)
-    st = api("/api/state")
+    st = waitfor(lambda x: x["task"]["status"] == "stopped")
     chk("stop works", st["task"]["status"] == "stopped")
     chk("history is saved", len(st["history"]) >= 2)
     chk("pin must be 4 to 8 digits", api("/api/pin", {"action": "set", "pin": "12"})["ok"] is False)
