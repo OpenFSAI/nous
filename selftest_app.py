@@ -66,6 +66,10 @@ chk("key stores and loads back", ks.load() == "sk-ant-test-1234567890")
 print(f"      (key protected by Windows encryption: {ks.protected()})")
 if os.name == "nt":
     chk("Windows: key is encrypted with DPAPI, not plain text", ks.protected() and b"sk-ant-test" not in open(ks.path, "rb").read())
+    import executor as _ex
+    _txt = "line one\nline two \u00e9 " + "x" * 300
+    _ok = _ex._clip_set(_txt)
+    chk("Windows: long text goes through the clipboard intact", _ok and _ex._clip_get() == _txt)
 ks.delete()
 chk("key can be deleted", not ks.exists())
 

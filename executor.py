@@ -2,6 +2,7 @@
 import base64
 import io
 import math
+import sys
 import time
 
 KEY_MAP = {
@@ -53,6 +54,32 @@ class Executor:
         if not coord:
             return None
         return int(coord[0] / self.scale), int(coord[1] / self.scale)
+
+    def _type_text(self, text):
+        """Type text reliably. Short ASCII is typed key by key; long, multi-line or
+        non-ASCII text is pasted through the clipboard (typing fast drops characters)."""
+        pg = self.pg
+        short = text.isascii() and "\n" not in text and len(text) <= 60
+        if short:
+            pg.write(text, interval=0.02)
+            return
+        old = _clip_get()
+        if _clip_set(text):
+            pg.hotkey("ctrl", "v")
+            time.sleep(0.3)
+            if old is not None:
+                _clip_set(old)
+            return
+        try:
+            import pyperclip  # fallback when the Windows clipboard call is not available
+            pyperclip.copy(text)
+            pg.hotkey("ctrl", "v")
+            time.sleep(0.3)
+            return
+        except Exception:
+            pass
+        for i in range(0, len(text), 40):  # last resort: slow chunked typing
+            pg.write(text[i:i + 40], interval=0.03)
 
     def run(self, name: str, inp: dict):
         pg = self.pg
@@ -108,12 +135,7 @@ class Executor:
             return "OK"
         if name == "type":
             text = inp["text"]
-            if text.isascii():
-                pg.write(text, interval=0.008)
-            else:
-                import pyperclip  # optional: needed only for non-ASCII text
-                pyperclip.copy(text)
-                pg.hotkey("ctrl", "v")
+            self._type_text(text)
             return "OK"
         if name == "key":
             keys = [_map_key(k) for k in inp["text"].replace(" ", "").split("+")]
@@ -124,3 +146,56 @@ class Executor:
             time.sleep(min(float(inp.get("duration", 1)), 30))
             return "OK"
         raise ValueError(f"Unimplemented action: {name}")
+
+
+def _clip_get():
+    """Current text on the Windows clipboard, or None (not Windows, empty, or not text)."""
+    if sys.platform != "win32":
+        return None
+    try:
+        import ctypes
+        u, k = ctypes.windll.user32, ctypes.windll.kernel32
+        u.GetClipboardData.restype = ctypes.c_void_p
+        k.GlobalLock.restype = ctypes.c_void_p
+        if not u.OpenClipboard(None):
+            return None
+        try:
+            h = u.GetClipboardData(13)  # CF_UNICODETEXT
+            if not h:
+                return None
+            ptr = k.GlobalLock(h)
+            if not ptr:
+                return None
+            try:
+                return ctypes.wstring_at(ptr)
+            finally:
+                k.GlobalUnlock(h)
+        finally:
+            u.CloseClipboard()
+    except Exception:
+        return None
+
+
+def _clip_set(text):
+    """Put text on the Windows clipboard. Returns True on success."""
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+        u, k = ctypes.windll.user32, ctypes.windll.kernel32
+        k.GlobalAlloc.restype = ctypes.c_void_p
+        k.GlobalLock.restype = ctypes.c_void_p
+        data = (text + "\0").encode("utf-16-le")
+        if not u.OpenClipboard(None):
+            return False
+        try:
+            u.EmptyClipboard()
+            h = k.GlobalAlloc(0x0002, len(data))  # GMEM_MOVEABLE
+            ptr = k.GlobalLock(h)
+            ctypes.memmove(ptr, data, len(data))
+            k.GlobalUnlock(h)
+            return bool(u.SetClipboardData(13, h))
+        finally:
+            u.CloseClipboard()
+    except Exception:
+        return False
