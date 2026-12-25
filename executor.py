@@ -148,16 +148,43 @@ class Executor:
         raise ValueError(f"Unimplemented action: {name}")
 
 
+def _win_api():
+    import ctypes
+    from ctypes import wintypes
+    u, k = ctypes.WinDLL("user32", use_last_error=True), ctypes.WinDLL("kernel32", use_last_error=True)
+    u.OpenClipboard.argtypes = [wintypes.HWND]
+    u.OpenClipboard.restype = wintypes.BOOL
+    u.CloseClipboard.restype = wintypes.BOOL
+    u.EmptyClipboard.restype = wintypes.BOOL
+    u.GetClipboardData.argtypes = [wintypes.UINT]
+    u.GetClipboardData.restype = wintypes.HANDLE
+    u.SetClipboardData.argtypes = [wintypes.UINT, wintypes.HANDLE]
+    u.SetClipboardData.restype = wintypes.HANDLE
+    k.GlobalAlloc.argtypes = [wintypes.UINT, ctypes.c_size_t]
+    k.GlobalAlloc.restype = wintypes.HGLOBAL
+    k.GlobalLock.argtypes = [wintypes.HGLOBAL]
+    k.GlobalLock.restype = wintypes.LPVOID
+    k.GlobalUnlock.argtypes = [wintypes.HGLOBAL]
+    k.GlobalUnlock.restype = wintypes.BOOL
+    return u, k
+
+
+def _open_clipboard(u):
+    for _ in range(10):  # another program may hold it for a moment
+        if u.OpenClipboard(None):
+            return True
+        time.sleep(0.05)
+    return False
+
+
 def _clip_get():
     """Current text on the Windows clipboard, or None (not Windows, empty, or not text)."""
     if sys.platform != "win32":
         return None
     try:
         import ctypes
-        u, k = ctypes.windll.user32, ctypes.windll.kernel32
-        u.GetClipboardData.restype = ctypes.c_void_p
-        k.GlobalLock.restype = ctypes.c_void_p
-        if not u.OpenClipboard(None):
+        u, k = _win_api()
+        if not _open_clipboard(u):
             return None
         try:
             h = u.GetClipboardData(13)  # CF_UNICODETEXT
@@ -182,16 +209,18 @@ def _clip_set(text):
         return False
     try:
         import ctypes
-        u, k = ctypes.windll.user32, ctypes.windll.kernel32
-        k.GlobalAlloc.restype = ctypes.c_void_p
-        k.GlobalLock.restype = ctypes.c_void_p
+        u, k = _win_api()
         data = (text + "\0").encode("utf-16-le")
-        if not u.OpenClipboard(None):
+        if not _open_clipboard(u):
             return False
         try:
             u.EmptyClipboard()
             h = k.GlobalAlloc(0x0002, len(data))  # GMEM_MOVEABLE
+            if not h:
+                return False
             ptr = k.GlobalLock(h)
+            if not ptr:
+                return False
             ctypes.memmove(ptr, data, len(data))
             k.GlobalUnlock(h)
             return bool(u.SetClipboardData(13, h))
