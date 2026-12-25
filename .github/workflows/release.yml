@@ -1,8 +1,13 @@
-name: Build and release Nous
+name: Build Nous
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish a public release (tick this only after you tested the installer)"
+        type: boolean
+        default: false
 jobs:
   windows:
     runs-on: windows-latest
@@ -13,25 +18,30 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Read version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path nous_app.py -Pattern '^VERSION = "(.+)"').Matches[0].Groups[1].Value
+          "version=$v" >> $env:GITHUB_OUTPUT
       - name: Install
         run: python -m pip install -r requirements.txt
-      - name: Tests (on real Windows, fake model, no screen needed)
+      - name: Tests (real Windows, fake model, no screen needed)
         run: |
           python selftest.py
           python selftest_bench.py
           python selftest_app.py
       - name: Build installer
         shell: pwsh
-        run: |
-          $v = "${{ github.ref_name }}".TrimStart("v")
-          if ($v -notmatch '^\d') { $v = "0.0" }
-          ./installer/build.ps1 -Version $v
+        run: ./installer/build.ps1 -Version ${{ steps.ver.outputs.version }}
       - uses: actions/upload-artifact@v4
         with:
           name: Nous-Setup
           path: release/Nous-Setup.exe
-      - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish release (only when you tick the box)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish }}
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: Nous ${{ steps.ver.outputs.version }}
           files: release/Nous-Setup.exe
