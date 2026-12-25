@@ -41,9 +41,11 @@ jobs:
           $p = Start-Process -FilePath "dist\Nous\Nous.exe" -PassThru
           Start-Sleep -Seconds 10
           if ($p.HasExited) { throw "Nous.exe closed by itself (exit code $($p.ExitCode))" }
-          try { Invoke-WebRequest -Uri "http://127.0.0.1:47999/" -UseBasicParsing | Out-Null; $code = 200 } catch { $code = [int]$_.Exception.Response.StatusCode }
+          $page = Invoke-WebRequest -Uri "http://127.0.0.1:47999/" -UseBasicParsing
+          try { Invoke-WebRequest -Uri "http://127.0.0.1:47999/api/state" -UseBasicParsing | Out-Null; $code = 200 } catch { $code = [int]$_.Exception.Response.StatusCode }
           Stop-Process -Id $p.Id -Force
-          if ($code -ne 403) { throw "Expected the app to answer 403 without its token, got $code" }
+          if ($page.Content -notmatch "Nous") { throw "The app page did not load (the ui files are missing from the build)" }
+          if ($code -ne 403) { throw "Expected /api/state to answer 403 without the token, got $code" }
           Write-Host "Nous.exe is up and refuses requests without its token."
       - uses: actions/upload-artifact@v4
         with:
