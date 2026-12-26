@@ -743,6 +743,8 @@ def check_update(app):
 
 def _server_url():
     u = os.environ.get("NOUS_SERVER", "").strip()
+    if u.lower() == "off":
+        return ""
     if not u:
         try:
             with open(os.path.join(APP_DIR, "server_url.txt")) as f:

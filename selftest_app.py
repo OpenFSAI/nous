@@ -10,6 +10,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 TMP = tempfile.mkdtemp(prefix="nous_test_")
 os.environ["NOUS_DATA"] = TMP
+os.environ["NOUS_SERVER"] = "off"
 sys.path.insert(0, HERE)
 
 passed = failed = 0
