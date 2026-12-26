@@ -237,6 +237,35 @@ try:
     chk("delete tab clears its follow-up memory", "tabaaa111" not in _a.mem)
     chk("delete tab leaves other tabs alone", _a.thread_turns("tabbbb222") != [])
     chk("delete unknown or invalid tab does nothing", _a.delete_thread("nope") is False and _a.delete_thread("../x") is False and len(_a.history) == 1)
+    # archive: hide a tab, keep it, bring it back
+    _a.history = [
+        {"id": "a1", "thread": "tabarc111", "text": "one", "time": 3, "status": "done", "cost": 0.01},
+        {"id": "a2", "thread": "tabarc111", "text": "two", "time": 2, "status": "done", "cost": 0.01},
+        {"id": "a3", "thread": "tabarc333", "text": "three", "time": 1, "status": "done", "cost": 0.01},
+    ]
+    chk("archive marks every turn of the tab", _a.archive_thread("tabarc111") and all(h.get("arch") for h in _a.history[:2]) and not _a.history[2].get("arch"))
+    chk("archived tab still readable", len(_a.thread_turns("tabarc111")) == 2)
+    st = _a.state()["history"]
+    chk("state flags archived tabs", [h["arch"] for h in st if h["thread"] == "tabarc111"] == [True, True] and not st[-1]["arch"])
+    chk("archive survives a restart", any(h.get("arch") for h in json.load(open(_a.hist_path))))
+    _a.history = [{"id": f"x{i}", "thread": f"tabx{i:05d}", "text": "t", "time": 1000 - i, "status": "done", "cost": 0} for i in range(120)] + _a.history
+    _a.archive_thread("tabx00119"); _a.archive_thread("tabx00118")
+    _a.save_history({"id": "new1", "thread": "tabnew111", "text": "n", "time": 5000, "status": "done", "cost": 0})
+    chk("old archived tabs are not pushed out by new work", any(h["thread"] == "tabx00119" for h in _a.history) and any(h["thread"] == "tabarc111" for h in _a.history))
+    chk("active history still capped at 100", sum(1 for h in _a.history if not h.get("arch")) <= 100)
+    chk("restore brings the tab back", _a.archive_thread("tabarc111", False) and not any(h.get("arch") for h in _a.history if h["thread"] == "tabarc111"))
+    _a.archive_thread("tabarc333")
+    _a.save_history({"id": "a4", "thread": "tabarc333", "text": "follow up", "time": 6000, "status": "done", "cost": 0})
+    chk("a new turn un-archives its tab", not any(h.get("arch") for h in _a.history if h["thread"] == "tabarc333"))
+    _a.pin_thread("tabarc333")
+    chk("pin marks the tab and state reports it", all(h.get("pin") for h in _a.history if h["thread"] == "tabarc333") and any(h["pin"] for h in _a.state()["history"] if h["thread"] == "tabarc333"))
+    _a.save_history({"id": "a5", "thread": "tabarc333", "text": "again", "time": 7000, "status": "done", "cost": 0})
+    chk("a new turn keeps the tab pinned", all(h.get("pin") for h in _a.history if h["thread"] == "tabarc333"))
+    _a.archive_thread("tabarc333")
+    chk("archiving a pinned tab unpins it", not any(h.get("pin") for h in _a.history if h["thread"] == "tabarc333"))
+    chk("unpin works and bad ids are refused", _a.pin_thread("tabnew111") and _a.pin_thread("tabnew111", False) and _a.pin_thread("../x") is False)
+    chk("archive refuses bad ids", _a.archive_thread("../x") is False and _a.archive_thread("nonexist1") is False)
+    chk("archive route answers", api("/api/archive_thread", {"thread": "zzzzzz1"})["ok"] is False)
     chk("history can be cleared", api("/api/clear_history", {})["ok"] is True and api("/api/state")["history"] == [])
     chk("delete tab route answers", api("/api/delete_thread", {"thread": "zzzzzz1"})["ok"] is False)
     chk("key can be disconnected", api("/api/disconnect", {})["ok"] is True and api("/api/state")["connected"] is False)

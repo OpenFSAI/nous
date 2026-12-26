@@ -577,10 +577,69 @@ class App:
             if not self.prefs["hist"]:
                 return
             keep = {k: entry.get(k, "") for k in ("id", "thread", "text", "time", "status", "cost", "steps", "answer", "error")}
+            tid = keep.get("thread") or keep["id"]
+            for h in self.history:  # a new turn brings an archived tab back and keeps a pinned tab pinned
+                if (h.get("thread") or h["id"]) == tid:
+                    h.pop("arch", None)
+                    if h.get("pin"):
+                        keep["pin"] = True
             self.history = [h for h in self.history if h["id"] != entry["id"]]
             self.history.insert(0, keep)
-            self.history = self.history[:100]
+            self._trim_history()
             _write_json(self.hist_path, self.history)
+
+    def _trim_history(self):
+        """Keep the newest 100 active turns. Archived tabs are kept (up to 500 turns) so they can always be retrieved."""
+        act = arc = 0
+        out = []
+        for h in self.history:
+            if h.get("arch") or h.get("pin"):
+                arc += 1
+                if arc <= 500:
+                    out.append(h)
+            else:
+                act += 1
+                if act <= 100:
+                    out.append(h)
+        self.history = out
+
+    def pin_thread(self, tid, flag=True):
+        """Keep a tab at the top of the list (or let it go back to normal)."""
+        if not (isinstance(tid, str) and re.fullmatch(r"[A-Za-z0-9]{6,32}", tid)):
+            return False
+        with self.lock:
+            hit = False
+            for h in self.history:
+                if (h.get("thread") or h["id"]) == tid:
+                    hit = True
+                    if flag:
+                        h["pin"] = True
+                        h.pop("arch", None)
+                    else:
+                        h.pop("pin", None)
+            if hit:
+                self._trim_history()
+                _write_json(self.hist_path, self.history)
+            return hit
+
+    def archive_thread(self, tid, flag=True):
+        """Hide a tab from the main list (or bring it back) without deleting it."""
+        if not (isinstance(tid, str) and re.fullmatch(r"[A-Za-z0-9]{6,32}", tid)):
+            return False
+        with self.lock:
+            hit = False
+            for h in self.history:
+                if (h.get("thread") or h["id"]) == tid:
+                    hit = True
+                    if flag:
+                        h["arch"] = True
+                        h.pop("pin", None)
+                    else:
+                        h.pop("arch", None)
+            if hit:
+                self._trim_history()
+                _write_json(self.hist_path, self.history)
+            return hit
 
     def remember_turn(self, entry):
         with self.lock:
@@ -684,8 +743,10 @@ class App:
         with r.lock:
             task = json.loads(json.dumps(r.task)) if r.task else None
             prompt = dict(r.prompt) if r.prompt else None
-        hist = [{"id": h["id"], "thread": h.get("thread") or h["id"], "text": h["text"], "time": h["time"], "status": h["status"], "cost": h["cost"]}
-                for h in self.history[:30]]
+        act = [h for h in self.history if not h.get("arch") and not h.get("pin")][:30] + [h for h in self.history if h.get("pin")]
+        arc = [h for h in self.history if h.get("arch")]
+        hist = [{"id": h["id"], "thread": h.get("thread") or h["id"], "text": h["text"], "time": h["time"], "status": h["status"], "cost": h["cost"], "arch": bool(h.get("arch")), "pin": bool(h.get("pin"))}
+                for h in sorted(act + arc, key=lambda x: -x["time"])]
         return {
             "version": VERSION,
             "update": self.update,
@@ -946,6 +1007,15 @@ def route(app, path, b):
         if r.running() and t.get("thread") == tid:
             return 200, {"ok": False, "error": "Stop the current task first."}
         return 200, {"ok": bool(app.delete_thread(tid))}
+    if path == "/api/pin_thread":
+        return 200, {"ok": bool(app.pin_thread(str(b.get("thread", "")), bool(b.get("pin", True))))}
+    if path == "/api/archive_thread":
+        tid = str(b.get("thread", ""))
+        t = r.task or {}
+        flag = bool(b.get("archive", True))
+        if flag and r.running() and t.get("thread") == tid:
+            return 200, {"ok": False, "error": "Stop the current task first."}
+        return 200, {"ok": bool(app.archive_thread(tid, flag))}
     if path == "/api/clear_history":
         if r.running():
             return 200, {"ok": False, "error": "Stop the current task first."}

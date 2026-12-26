@@ -27,7 +27,14 @@ input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px soli
 .hist{display:block;width:100%;height:36px;padding:0 12px;border:0;border-radius:8px;background:transparent;font-size:14px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hist:hover,.hist.on{background:var(--hover)}
 .hrow{position:relative}
-.hrow .hist{padding-right:34px}
+.hrow .hist{padding-right:88px}
+.hp{position:absolute;right:58px;top:6px;width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:var(--muted);line-height:1;cursor:pointer;opacity:.55;display:flex;align-items:center;justify-content:center}
+.hrow:hover .hp,.hp:focus-visible,.hp.on{opacity:1}
+.hp:hover{background:var(--border);color:var(--text)}
+.hp.on{color:var(--text)}
+.ha{position:absolute;right:32px;top:6px;width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:var(--muted);line-height:1;cursor:pointer;opacity:.55;display:flex;align-items:center;justify-content:center}
+.hrow:hover .ha,.ha:focus-visible{opacity:1}
+.ha:hover{background:var(--border);color:var(--text)}
 .hx{position:absolute;right:6px;top:6px;width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:17px;line-height:1;cursor:pointer;opacity:.55}
 .hrow:hover .hx,.hx:focus-visible{opacity:1}
 .hx:hover{background:var(--border);color:var(--text)}
@@ -265,6 +272,7 @@ async function showLegal(doc) {
 }
 
 let authMode = 'signup';
+let showArch = false;
 function authHtml() {
   const su = authMode === 'signup';
   return `<div class="page"><div class="body"><div class="narrow">
@@ -525,14 +533,40 @@ function updateHome() {
   const latest = new Map(); S.history.forEach((x) => { if (!latest.has(x.thread)) latest.set(x.thread, x.time); });
   const tabs = [...seen.values()].sort((a, b) => latest.get(b.thread) - latest.get(a.thread));
   const onThread = viewed ? viewed.thread : (showCurrent ? curThread : null);
-  const hist = tabs.map((h) => `<div class="hrow"><button class="hist ${onThread === h.thread ? 'on' : ''}" data-id="${h.thread}" title="${esc(h.text)}">${esc(h.text)}</button><button class="hx" data-del="${h.thread}" title="Delete this tab" aria-label="Delete this tab">\u00d7</button></div>`).join('');
-  const hk = hist + (tabs.length ? '' : '<div class="note" style="padding:6px 12px">Your tasks show up here.</div>');
+  const ICON_ARCH = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/></svg>';
+  const ICON_REST = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
+  const pinTabs = tabs.filter((h) => h.pin && !h.arch), activeTabs = tabs.filter((h) => !h.arch && !h.pin), archTabs = tabs.filter((h) => h.arch);
+  if (!archTabs.length) showArch = false;
+  const ICON_PIN = (on) => `<svg width="15" height="15" viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3z"/></svg>`;
+  const row = (h, arch) => `<div class="hrow"><button class="hist ${onThread === h.thread ? 'on' : ''}" data-id="${h.thread}" title="${esc(h.text)}">${esc(h.text)}</button>${arch ? '' : `<button class="hp ${h.pin ? 'on' : ''}" data-pin="${h.thread}" data-on="${h.pin ? 1 : 0}" title="${h.pin ? 'Unpin this tab' : 'Pin this tab'}" aria-label="${h.pin ? 'Unpin this tab' : 'Pin this tab'}">${ICON_PIN(h.pin)}</button>`}<button class="ha" ${arch ? 'data-unarch' : 'data-arch'}="${h.thread}" title="${arch ? 'Restore this tab' : 'Archive this tab'}" aria-label="${arch ? 'Restore this tab' : 'Archive this tab'}">${arch ? ICON_REST : ICON_ARCH}</button><button class="hx" data-del="${h.thread}" title="Delete this tab" aria-label="Delete this tab">\u00d7</button></div>`;
+  const hist = pinTabs.map((h) => row(h, false)).join('') + activeTabs.map((h) => row(h, false)).join('')
+    + (archTabs.length ? `<button class="hist" id="archToggle" style="color:var(--muted);margin-top:6px">${showArch ? '\u25be' : '\u25b8'} Archived (${archTabs.length})</button>` : '')
+    + (showArch ? archTabs.map((h) => row(h, true)).join('') : '');
+  const hk = hist + (activeTabs.length || archTabs.length ? '' : '<div class="note" style="padding:6px 12px">Your tasks show up here.</div>');
   if ($('recent').dataset.k !== hk) {
     $('recent').innerHTML = hk; $('recent').dataset.k = hk;
     $('recent').querySelectorAll('[data-id]').forEach((b) => b.onclick = async () => {
       if (running()) return;
       curThread = b.dataset.id; viewed = { thread: curThread }; showCurrent = false; turnsKey = ''; lastKey = ''; updateHome();
     });
+    const toggle = $('archToggle'); if (toggle) toggle.onclick = () => { showArch = !showArch; $('recent').dataset.k = ''; updateHome(); };
+    const setArch = (sel, flag) => $('recent').querySelectorAll(sel).forEach((b) => b.onclick = async (ev) => {
+      ev.stopPropagation();
+      const id = b.getAttribute(sel.slice(1, -1));
+      if (flag && running() && S.task && S.task.thread === id) return toast('Stop the current task first.');
+      const r = await api('/api/archive_thread', { thread: id, archive: flag });
+      if (!r.ok) return toast(r.error || 'Could not do that.');
+      S = await api('/api/state');
+      if (flag && ((viewed && viewed.thread === id) || curThread === id)) { curThread = newId(); turns = []; viewed = null; showCurrent = false; greeting = newGreeting(); }
+      turnsKey = ''; lastKey = ''; updateHome(); toast(flag ? 'Tab archived. Find it under Archived.' : 'Tab restored.');
+    });
+    $('recent').querySelectorAll('[data-pin]').forEach((b) => b.onclick = async (ev) => {
+      ev.stopPropagation();
+      const r = await api('/api/pin_thread', { thread: b.dataset.pin, pin: b.dataset.on !== '1' });
+      if (!r.ok) return toast(r.error || 'Could not do that.');
+      S = await api('/api/state'); $('recent').dataset.k = ''; updateHome(); toast(b.dataset.on === '1' ? 'Tab unpinned.' : 'Tab pinned to the top.');
+    });
+    setArch('[data-arch]', true); setArch('[data-unarch]', false);
     $('recent').querySelectorAll('[data-del]').forEach((b) => b.onclick = (ev) => {
       ev.stopPropagation();
       const id = b.dataset.del;
