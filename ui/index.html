@@ -272,14 +272,22 @@ function authHtml() {
   <h1>${su ? 'Create your account' : 'Welcome back'}</h1>
   <p>${su ? 'One account for Nous on every computer. You add credits and pay only for what you use.' : 'Log in to keep going.'}</p>
   <input id="em" class="field" type="email" autocomplete="username" spellcheck="false" placeholder="Email">
-  <input id="pw" class="field" type="password" autocomplete="${su ? 'new-password' : 'current-password'}" placeholder="${su ? 'Password (8 or more characters)' : 'Password'}">
+  <div style="position:relative"><input id="pw" class="field" type="password" style="padding-right:48px" autocomplete="${su ? 'new-password' : 'current-password'}" placeholder="Password">
+  <button type="button" id="eye" aria-label="Show password" title="Show password" style="position:absolute;right:4px;top:4px;width:40px;height:40px;border:0;background:none;cursor:pointer;color:var(--muted,#888);display:flex;align-items:center;justify-content:center"><svg id="eyeIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+  ${su ? `<div id="rules" style="font-size:13px;line-height:1.6;color:var(--muted,#888)">${rulesHtml('')}</div>` : ''}
   <div id="e" class="err"></div>
   <button class="btn dark" id="go" style="width:100%;border-radius:10px;height:48px">${su ? 'Create account' : 'Log in'}</button>
   <button class="btn" id="swap" style="width:100%;border-radius:10px;height:44px">${su ? 'I already have an account' : 'Create a new account'}</button>
   </div></div></div>`;
 }
+const PW_RULES = [['8 or more characters', (p) => p.length >= 8], ['An uppercase letter', (p) => /[A-Z]/.test(p)], ['A lowercase letter', (p) => /[a-z]/.test(p)], ['A special character, like ! or #', (p) => /[^A-Za-z0-9\s]/.test(p)]];
+function pwOk(p) { return PW_RULES.every(([, f]) => f(p)); }
+function rulesHtml(p) { return PW_RULES.map(([t, f]) => `<div style="color:${f(p) ? 'var(--ok,#2e8b57)' : 'inherit'}">${f(p) ? '&#10003;' : '&#9675;'} ${t}</div>`).join(''); }
+function showRules() { const el = $('rules'); if (el) el.innerHTML = rulesHtml($('pw').value); }
 async function doAuth() {
-  $('e').textContent = ''; $('go').disabled = true;
+  $('e').textContent = '';
+  if (authMode === 'signup' && !pwOk($('pw').value)) { $('e').textContent = 'Your password needs every item in the list below it.'; return; }
+  $('go').disabled = true;
   const r = await api('/api/auth', { mode: authMode, email: $('em').value.trim(), password: $('pw').value });
   $('go').disabled = false;
   if (r.ok) { S = await api('/api/state'); route(); } else $('e').textContent = r.error || 'That did not work.';
@@ -717,8 +725,11 @@ function route() {
   else next = (screen === 'settings') ? 'settings' : 'home';
   if (next !== screen) go(next);
 }
+document.addEventListener('input', (e) => { if (e.target && e.target.id === 'pw') showRules(); });
 document.addEventListener('click', (e) => {
   if (e.target && e.target.id === 'go') { if (screen === 'lock') doUnlock(); else if (screen === 'connect') (S.hosted ? doAuth() : doConnect()); }
+  const eye = e.target && e.target.closest && e.target.closest('#eye');
+  if (eye) { const f = $('pw'), show = f.type === 'password'; f.type = show ? 'text' : 'password'; eye.title = eye.ariaLabel = show ? 'Hide password' : 'Show password'; eye.style.color = show ? 'var(--text,#111)' : ''; f.focus(); return; }
   if (e.target && e.target.id === 'swap') { authMode = authMode === 'signup' ? 'login' : 'signup'; go('connect'); return; }
   if (e.target && e.target.id === 'getkey') api('/api/open_url', { which: 'keys' });
 });
