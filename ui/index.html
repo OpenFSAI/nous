@@ -233,7 +233,7 @@ function lockHtml() {
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;
   if (screen === 'lock') doUnlock();
-  if (screen === 'connect') doConnect();
+  if (screen === 'connect') (S.hosted ? doAuth() : doConnect());
 });
 async function doUnlock() {
   const r = await api('/api/unlock', { pin: $('pin').value });
@@ -245,7 +245,7 @@ function termsHtml() {
   return `<div class="page"><div class="body"><div class="narrow">
   <img class="logo" src="${logoSrc()}" alt="OpenFSAI" style="align-self:flex-start;height:36px">
   <h1>Before you start</h1>
-  <p>Nous can see your screen and use your mouse and keyboard. The AI can make mistakes, so watch it work and keep backups of anything important. Your tasks and screenshots go to Anthropic through your own account. OpenFSAI does not receive them.</p>
+  <p>Nous can see your screen and use your mouse and keyboard. The AI can make mistakes, so watch it work and keep backups of anything important. ${S.hosted ? 'Your tasks and screenshots are sent through OpenFSAI to an AI service provider so Nous can work.' : 'Your tasks and screenshots go to Anthropic through your own account. OpenFSAI does not receive them.'}</p>
   <div style="display:flex;gap:10px"><button class="btn" id="readTerms" style="flex:1">Terms of Use</button><button class="btn" id="readPrivacy" style="flex:1">Privacy Policy</button></div>
   <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4;cursor:pointer"><input type="checkbox" id="agree" style="margin-top:3px;width:18px;height:18px;flex-shrink:0"><span>I am 13 or older (and have a parent or guardian's permission if I am under 18), and I agree to the Terms of Use and Privacy Policy.</span></label>
   <button class="btn dark" id="goTerms" style="width:100%;border-radius:10px;height:48px" disabled>Continue</button>
@@ -264,7 +264,28 @@ async function showLegal(doc) {
   $('closeLegal').onclick = () => { $('layer').innerHTML = ''; };
 }
 
+let authMode = 'signup';
+function authHtml() {
+  const su = authMode === 'signup';
+  return `<div class="page"><div class="body"><div class="narrow">
+  <img class="logo" src="${logoSrc()}" alt="OpenFSAI" style="align-self:flex-start;height:36px">
+  <h1>${su ? 'Create your account' : 'Welcome back'}</h1>
+  <p>${su ? 'One account for Nous on every computer. You add credits and pay only for what you use.' : 'Log in to keep going.'}</p>
+  <input id="em" class="field" type="email" autocomplete="username" spellcheck="false" placeholder="Email">
+  <input id="pw" class="field" type="password" autocomplete="${su ? 'new-password' : 'current-password'}" placeholder="${su ? 'Password (8 or more characters)' : 'Password'}">
+  <div id="e" class="err"></div>
+  <button class="btn dark" id="go" style="width:100%;border-radius:10px;height:48px">${su ? 'Create account' : 'Log in'}</button>
+  <button class="btn" id="swap" style="width:100%;border-radius:10px;height:44px">${su ? 'I already have an account' : 'Create a new account'}</button>
+  </div></div></div>`;
+}
+async function doAuth() {
+  $('e').textContent = ''; $('go').disabled = true;
+  const r = await api('/api/auth', { mode: authMode, email: $('em').value.trim(), password: $('pw').value });
+  $('go').disabled = false;
+  if (r.ok) { S = await api('/api/state'); route(); } else $('e').textContent = r.error || 'That did not work.';
+}
 function connectHtml() {
+  if (S.hosted) return authHtml();
   return `<div class="page"><div class="body"><div class="narrow">
   <img class="logo" src="${logoSrc()}" alt="OpenFSAI" style="align-self:flex-start;height:36px">
   <h1>Connect Nous</h1>
@@ -336,7 +357,7 @@ function homeHtml() {
     <div class="label" id="recentLabel">Recent</div>
     <div id="recent" style="display:flex;flex-direction:column;gap:2px;overflow:auto"></div>
     <div class="grow"></div>
-    <button class="navbtn" id="goUsage" style="justify-content:space-between"><span>Spent today</span><b id="spent">$0.00</b></button>
+    <button class="navbtn" id="goUsage" style="justify-content:space-between"><span id="spentLabel">Spent today</span><b id="spent">$0.00</b></button>
     <button class="navbtn hidden" id="goUpd" style="color:var(--accent);font-weight:600">Update available</button>
     <button class="navbtn" id="goPerm">Permissions</button>
     <button class="navbtn" id="goSettings"><span class="avatar" id="av">A</span>Settings</button>
@@ -486,7 +507,8 @@ function updateHome() {
   const live = running();
   if (live && !showCurrent && t.thread) { curThread = t.thread; showCurrent = true; viewed = null; }
   $('av').textContent = ((p.callme || p.name || 'A')[0] || 'A').toUpperCase();
-  $('spent').textContent = money(S.spent_today);
+  $('spentLabel').textContent = S.hosted ? 'Credits left' : 'Spent today';
+  $('spent').textContent = S.hosted ? money((S.account && S.account.balance_usd) || 0) : money(S.spent_today);
   $('goUpd').classList.toggle('hidden', !S.update);
   $('recentLabel').classList.toggle('hidden', !p.recent);
   $('recent').classList.toggle('hidden', !p.recent);
@@ -556,7 +578,7 @@ const TABS = ['General', 'Personalization', 'Voice', 'Permissions', 'Usage', 'Se
 const SUBS = {
   General: 'Your name and the AI model Nous uses.', Personalization: 'Make Nous feel like yours.',
   Voice: 'Talk to Nous instead of typing.', Permissions: 'Control exactly what Nous can touch.',
-  Usage: 'You pay Anthropic for what Nous uses. Set your limits here.', Security: 'Keep Nous and your computer safe.',
+  get Usage() { return S && S.hosted ? 'Your credits and limits.' : 'You pay Anthropic for what Nous uses. Set your limits here.'; }, Security: 'Keep Nous and your computer safe.',
   Privacy: 'You decide what is saved.', About: 'Version and credits.'
 };
 function seg(id, opts, cur, fmt) {
@@ -572,7 +594,8 @@ function panel() {
     case 'General': return [
       row('Name', '', `<input class="inp" data-inp="name" value="${esc(p.name)}" aria-label="Name" maxlength="60" placeholder="Optional">`),
       row('AI model', 'Fast is the cheapest and good for simple tasks. Standard is more careful and costs about 20 times as much. Best is smartest and costs about 80 times as much.', seg('model', [['Fast', 'Fast'], ['Standard', 'Standard'], ['Best', 'Best']], p.model)),
-      row('Anthropic key', S.key_protected ? 'Encrypted with your Windows login.' : 'Saved on this computer.', `<button class="btn small" id="disc">Disconnect</button>`)
+      S.hosted ? row('Account', esc((S.account && S.account.email) || ''), `<button class="btn small" id="disc">Log out</button>`)
+        : row('Anthropic key', S.key_protected ? 'Encrypted with your Windows login.' : 'Saved on this computer.', `<button class="btn small" id="disc">Disconnect</button>`)
     ].join('');
     case 'Personalization': return [
       row('Theme', '', seg('theme', [['Light', 'Light'], ['Dark', 'Dark'], ['System', 'System']], p.theme)),
@@ -590,15 +613,17 @@ function panel() {
     ].join('');
     case 'Permissions': return `<div id="permrows">${permRows()}</div>`;
     case 'Usage': return [
-      row('Spent today', 'An estimate from the amount of text and images used. Your Anthropic account has the exact figure.', `<div class="info"><b style="color:var(--text);font-size:16px">${money(S.spent_today)}</b></div>`),
+      ...(S.hosted ? [row('Credits left', 'Buy more any time. Credits do not expire.', `<div class="info"><b style="color:var(--text);font-size:16px">${money((S.account && S.account.balance_usd) || 0)}</b></div>`),
+        row('Add credits', 'Opens a secure payment page in your browser.', `<div style="display:flex;gap:8px">${[5, 10, 25].map((n) => `<button class="btn small" data-buy="p${n}">$${n}</button>`).join('')}</div>`)] : []),
+      row('Spent today', S.hosted ? 'An estimate from the amount of text and images used.' : 'An estimate from the amount of text and images used. Your Anthropic account has the exact figure.', `<div class="info"><b style="color:var(--text);font-size:16px">${money(S.spent_today)}</b></div>`),
       row('Stop a task if it costs more than', 'A safety limit for each task.', seg('limit', [['$0.10', 0.1], ['$0.25', 0.25], ['$1', 1], ['$3', 3], ['$5', 5], ['$10', 10]], p.limit)),
       row('Daily spending limit', 'Nous will not start a new task once you reach it.', seg('daily', [['$5', 5], ['$10', 10], ['$25', 25], ['No limit', null]], p.daily)),
-      row('Add credit or see exact costs', 'Opens your Anthropic account in your browser.', `<button class="btn small" id="bill">Open billing</button>`)
+      ...(S.hosted ? [] : [row('Add credit or see exact costs', 'Opens your Anthropic account in your browser.', `<button class="btn small" id="bill">Open billing</button>`)])
     ].join('');
     case 'Security': return [
       row('PIN lock', S.pin_set ? 'Nous asks for your PIN when it opens.' : 'Ask for a PIN when Nous opens.',
         S.pin_set ? `<div style="display:flex;gap:8px"><button class="btn small" id="pinchg">Change</button><button class="btn small" id="pinrm">Remove</button><button class="btn small" id="pinlock">Lock now</button></div>` : `<button class="btn small" id="pinset">Set a PIN</button>`),
-      row('Your Anthropic key', S.key_protected ? 'Encrypted with your Windows login and never shown.' : 'Saved in a file on this computer, not encrypted. Keep your Windows account private.', `<div class="info">${S.key_protected ? 'Encrypted' : 'Not encrypted'}</div>`),
+      row(S.hosted ? 'Your login' : 'Your Anthropic key', S.key_protected ? 'Encrypted with your Windows login and never shown.' : 'Saved in a file on this computer, not encrypted. Keep your Windows account private.', `<div class="info">${S.key_protected ? 'Encrypted' : 'Not encrypted'}</div>`),
       row('Emergency stop', 'Stops Nous right away, from any window. Moving the mouse into a screen corner also stops it.', `<div class="info"><b style="color:var(--text)">Ctrl + Alt + Q</b></div>`),
       row('Activity log', 'Every action Nous took, with times. Typed text is never logged, only its length.', `<button class="btn small" id="logs">Open folder</button>`),
       row('Passwords and card numbers', 'Nous is told never to type passwords and asks you to. It also blocks card numbers itself.', `<div class="info">Protected</div>`)
@@ -629,7 +654,7 @@ function renderPanel() {
   $('setnav').innerHTML = `<div class="label" style="padding:0 12px 8px">Settings</div>` + TABS.map((t) => `<button class="${t === tab ? 'on' : ''}" data-tab="${t}">${t}</button>`).join('');
   $('setbody').innerHTML = `<div><h1>${tab}</h1><div class="sub" style="margin-top:6px">${SUBS[tab]}</div></div><div class="group">${panel()}</div>` +
     (tab === 'Permissions' ? `<div class="note">${PERM_NOTE}</div>` : '') +
-    (tab === 'Usage' ? `<div class="note">Limits are checked against estimated cost, so they can be a little off. Set a spending limit in your Anthropic account too.</div>` : '');
+    (tab === 'Usage' ? `<div class="note">Limits are checked against estimated cost, so they can be a little off. ${S.hosted ? '' : ' Set a spending limit in your Anthropic account too.'}</div>` : '');
   $('setnav').querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { tab = b.dataset.tab; renderPanel(); });
   const body = $('setbody');
   body.querySelectorAll('[data-seg]').forEach((b) => b.onclick = async () => { await setPref({ [b.dataset.seg]: JSON.parse(b.dataset.val) }); renderPanel(); });
@@ -638,9 +663,10 @@ function renderPanel() {
   body.querySelectorAll('[data-inp]').forEach((i) => i.addEventListener('change', () => setPref({ [i.dataset.inp]: i.value })));
   if (tab === 'Permissions') bindPerm(body);
   const on = (id, fn) => { const e = $(id); if (e) e.onclick = fn; };
-  on('disc', () => confirmBox('Disconnect your key?', 'Nous will stop working until you connect a key again.', 'Disconnect', async () => {
+  on('disc', () => confirmBox(S.hosted ? 'Log out?' : 'Disconnect your key?', S.hosted ? 'You can log back in any time. Your credits stay on your account.' : 'Nous will stop working until you connect a key again.', S.hosted ? 'Log out' : 'Disconnect', async () => {
     const r = await api('/api/disconnect', {}); if (!r.ok) return toast(r.error); S = await api('/api/state'); route(); }));
   on('bill', () => api('/api/open_url', { which: 'billing' }));
+  body.querySelectorAll('[data-buy]').forEach((b) => b.onclick = async () => { const r = await api('/api/buy', { pack: b.dataset.buy }); if (!r.ok) toast(r.error); else toast('Finish paying in your browser. Credits appear here after.'); });
   on('upd', () => api('/api/open_url', { which: 'update' }));
   on('lt', () => showLegal('terms'));
   on('lp', () => showLegal('privacy'));
@@ -692,9 +718,11 @@ function route() {
   if (next !== screen) go(next);
 }
 document.addEventListener('click', (e) => {
-  if (e.target && e.target.id === 'go') { if (screen === 'lock') doUnlock(); else if (screen === 'connect') doConnect(); }
+  if (e.target && e.target.id === 'go') { if (screen === 'lock') doUnlock(); else if (screen === 'connect') (S.hosted ? doAuth() : doConnect()); }
+  if (e.target && e.target.id === 'swap') { authMode = authMode === 'signup' ? 'login' : 'signup'; go('connect'); return; }
   if (e.target && e.target.id === 'getkey') api('/api/open_url', { which: 'keys' });
 });
+window.addEventListener('focus', () => { if (S && S.hosted && S.connected) api('/api/account', {}); });
 let failures = 0;
 async function poll() {
   try {

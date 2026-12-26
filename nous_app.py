@@ -263,6 +263,17 @@ def describe_action(name, inp):
 def friendly_error(e: Exception) -> str:
     msg = str(e)
     low = msg.lower()
+    if HOSTED:
+        if "out of credits" in low or "402" in low or "billing" in low:
+            return "You are out of credits. Add credits in Settings, Usage, then try again."
+        if "daily limit" in low:
+            return "You reached the daily limit on your account. It resets within 24 hours."
+        if "log in again" in low or "authentication" in low or "401" in low:
+            return "Please log in again."
+        if "rate" in low and "limit" in low or "slow down" in low:
+            return "Too many requests. Wait a minute and try again."
+        if "overloaded" in low or "529" in low or "busy" in low or "503" in low or "502" in low or "unavailable" in low:
+            return "Nous is busy right now. Try again in a minute."
     if "credit balance" in low or "billing" in low:
         return "Your Anthropic credit has run out. Add credit in your Anthropic account, then try again."
     if "authentication" in low or "invalid x-api-key" in low or "401" in low:
@@ -417,7 +428,9 @@ class Runner:
                 if not key:
                     raise RuntimeError("No key is connected.")
                 s = app.build_settings()
-                client = anthropic.Anthropic(api_key=key)
+                client = anthropic.Anthropic(api_key=key, base_url=SERVER_URL) if HOSTED else anthropic.Anthropic(api_key=key)
+                if HOSTED:
+                    app.refresh_account()
                 status = run_task(entry["text"], s, client, Executor(), log, self.stop,
                                   self.ask_user, self.hand_off, system_extra=app.system_extra() + app.earlier_turns(entry))
         except Exception as e:  # shown to the user in plain words
@@ -426,6 +439,11 @@ class Runner:
             if log:
                 log.event("app_error", error=str(e))
         finally:
+            if HOSTED:
+                try:
+                    app.refresh_account()
+                except Exception:
+                    pass
             with self.lock:
                 if self.stop.is_set() and status not in ("error",):
                     status = "stopped"
@@ -496,6 +514,7 @@ class App:
                 self.prefs[k] = v
         self.history = _read_json(self.hist_path, [])
         self.mem = {}
+        self.account = None
         self.update = None
         self.pin = _read_json(self.pin_path, None)  # {"salt":..., "hash":...}
         self.locked = bool(self.pin)
@@ -633,6 +652,29 @@ class App:
     def _hash(pin, salt):
         return hashlib.pbkdf2_hmac("sha256", pin.encode(), salt.encode(), 120_000).hex()
 
+    def refresh_account(self):
+        """Fetch email and credit balance from the server (hosted mode only)."""
+        if not HOSTED:
+            return
+        if os.environ.get("NOUS_FAKE"):
+            self.account = self.account or {"email": "you@example.com", "balance_usd": 4.25}
+            return
+        tok = self.keys.load()
+        if not tok:
+            self.account = None
+            return
+        st, j = server_call("GET", "/api/me", tok)
+        if st == 200 and j.get("ok"):
+            self.account = {"email": j["email"], "balance_usd": j["balance_usd"], "packs": j.get("packs", {})}
+            try:
+                import agent
+                agent.COST_MULT = float(j.get("markup", 1.4))
+            except Exception:
+                pass
+        elif st == 401:
+            self.keys.delete()
+            self.account = None
+
     def check_pin(self, pin):
         return bool(self.pin) and hmac.compare_digest(self._hash(pin, self.pin["salt"]), self.pin["hash"])
 
@@ -651,6 +693,8 @@ class App:
             "locked": self.locked,
             "pin_set": bool(self.pin),
             "connected": self.keys.exists(),
+            "hosted": HOSTED,
+            "account": self.account,
             "key_protected": self.keys.protected(),
             "prefs": self.prefs,
             "history": hist,
@@ -695,6 +739,38 @@ def check_update(app):
             app.update = parse_release(json.load(r), VERSION, UPDATE_REPO)
     except Exception:
         app.update = None
+
+
+def _server_url():
+    u = os.environ.get("NOUS_SERVER", "").strip()
+    if not u:
+        try:
+            with open(os.path.join(APP_DIR, "server_url.txt")) as f:
+                u = f.read().strip()
+        except Exception:
+            u = ""
+    return u.rstrip("/") if u.startswith("https://") or u.startswith("http://127.0.0.1") or u.startswith("http://localhost") else ""
+
+
+SERVER_URL = _server_url()
+HOSTED = bool(SERVER_URL)
+
+
+def server_call(method, path, token=None, body=None, timeout=20):
+    """Talk to the Nous server. Returns (status, json)."""
+    import urllib.request, urllib.error
+    req = urllib.request.Request(SERVER_URL + path, method=method, data=json.dumps(body).encode() if body is not None else None,
+                                 headers={"content-type": "application/json", **({"x-api-key": token} if token else {})})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status, json.loads(r.read() or b"{}")
+    except urllib.error.HTTPError as e:
+        try:
+            return e.code, json.loads(e.read() or b"{}")
+        except Exception:
+            return e.code, {}
+    except Exception:
+        return 0, {}
 
 
 ALLOWED_URLS = {"billing": "https://console.anthropic.com/settings/billing",
@@ -745,7 +821,7 @@ def make_handler(app, port):
                 return self._send(200, app.state())
             if u.path == "/api/legal":
                 doc = (parse_qs(u.query).get("doc") or [""])[0]
-                return self._send(200, {"text": legal.DOCS.get(doc, "")})
+                return self._send(200, {"text": (legal.DOCS_HOSTED if HOSTED else legal.DOCS).get(doc, "")})
             if u.path == "/api/thread":
                 if not self._authed() or app.locked:
                     return self._send(403, {"error": "forbidden"})
@@ -789,7 +865,35 @@ def route(app, path, b):
     if app.locked:
         return 403, {"error": "locked"}
 
-    if path == "/api/connect":
+    if path == "/api/auth" and HOSTED:
+        mode = "signup" if b.get("mode") == "signup" else "login"
+        email, pw = str(b.get("email", "")).strip(), str(b.get("password", ""))
+        if os.environ.get("NOUS_FAKE"):
+            app.keys.save("nous_fake_token")
+            app.refresh_account()
+            return 200, {"ok": True}
+        st, j = server_call("POST", "/api/" + mode, None, {"email": email, "password": pw})
+        if st == 0:
+            return 200, {"ok": False, "error": "Could not reach Nous. Check your internet and try again."}
+        if st == 200 and j.get("ok"):
+            app.keys.save(j["token"])
+            app.refresh_account()
+            return 200, {"ok": True}
+        return 200, {"ok": False, "error": j.get("error") or "That did not work. Try again."}
+    if path == "/api/account" and HOSTED:
+        app.refresh_account()
+        return 200, {"ok": True, "account": app.account}
+    if path == "/api/buy" and HOSTED:
+        tok = app.keys.load()
+        if os.environ.get("NOUS_FAKE") or not tok:
+            return 200, {"ok": False, "error": "Log in first."}
+        st, j = server_call("POST", "/api/checkout", tok, {"pack": str(b.get("pack", ""))}, timeout=30)
+        url = str(j.get("url", ""))
+        if st == 200 and url.startswith("https://checkout.stripe.com/"):
+            webbrowser.open(url)
+            return 200, {"ok": True}
+        return 200, {"ok": False, "error": j.get("error") or "Could not start the payment. Try again."}
+    if path == "/api/connect" and not HOSTED:
         key = str(b.get("key", "")).strip()
         if not key.startswith("sk-ant-") or len(key) < 30 or len(key) > 300:
             return 200, {"ok": False, "error": "That does not look like an Anthropic key. It starts with sk-ant-."}
@@ -807,7 +911,10 @@ def route(app, path, b):
     if path == "/api/disconnect":
         if r.running():
             return 200, {"ok": False, "error": "Stop the current task first."}
+        if HOSTED and not os.environ.get("NOUS_FAKE"):
+            server_call("POST", "/api/logout", app.keys.load())
         app.keys.delete()
+        app.account = None
         return 200, {"ok": True}
     if path == "/api/prefs":
         return 200, {"ok": app.patch_prefs(b.get("patch"))}
@@ -820,7 +927,7 @@ def route(app, path, b):
         if app.prefs.get("terms") != legal.LEGAL_VERSION:
             return 200, {"ok": False, "error": "Please accept the Terms of Use first."}
         if not app.keys.exists():
-            return 200, {"ok": False, "error": "Connect your Anthropic key first."}
+            return 200, {"ok": False, "error": "Log in first." if HOSTED else "Connect your Anthropic key first."}
         daily = app.prefs["daily"]
         if daily is not None and app.spent_today() >= daily:
             return 200, {"ok": False, "error": f"You reached your ${daily} daily limit. Change it in Settings, Usage."}
