@@ -266,9 +266,10 @@ select.inp{text-align:left;width:200px;height:34px}
 .chbar .effort>button:hover{background:var(--hover)}
 .chbar .effort>button:focus{outline:none;box-shadow:none}
 .sitelink{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:-4px 0 12px;padding:10px 14px;border:1px solid var(--border);border-radius:12px;background:var(--soft);font-size:13.5px}
-.sitelink a{color:var(--accent);font-weight:600;text-decoration:underline;word-break:break-all}
+.sitelink a{color:#2563eb;font-weight:600;text-decoration:underline;word-break:break-all}
 .sitelink button{height:30px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--card);font-size:13px;font-weight:500;margin-left:auto}
-.linkbtn{border:0;background:none;color:var(--accent);text-decoration:underline;font-size:inherit;padding:0;cursor:pointer}
+.linkbtn{border:0;background:none;color:#2563eb;font-weight:600;text-decoration:underline;font-size:inherit;padding:0;cursor:pointer}
+[data-theme=dark] .linkbtn,[data-theme=dark] .sitelink a{color:#7db0ff}
 .swi{margin-top:18px;font-size:13.5px;color:var(--muted)}
 .hist .ci{display:inline-block;vertical-align:-3px;margin-right:6px}
 /* nous chat */
@@ -550,7 +551,6 @@ function homeHtml() {
   <aside class="side">
     <div class="sidehead"><button class="logobtn" id="logoHome" title="Home (new tab)" aria-label="Home"><img class="logo" src="${logoSrc()}" alt="OpenFSAI"></button><button class="iconbtn" id="hideSide" title="Hide the tabs bar" aria-label="Hide the tabs bar">${ICON_SIDEBAR}</button></div>
     <button class="navbtn" id="newTask"><span style="font-size:18px;line-height:1">+</span>New task</button>
-    <button class="navbtn" id="goChat"><span style="display:flex;width:20px;justify-content:center">${robotSvg(22)}</span>New Nous Chat</button>
     <input class="sq" id="sq" type="search" placeholder="Search chats" aria-label="Search chats" autocomplete="off">
     <div id="sideScroll" style="flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:2px"></div>
     <button class="navbtn hidden" id="goUpd" style="color:var(--accent);font-weight:600">Update available</button>
@@ -578,7 +578,6 @@ function homeHtml() {
 function bindHome() {
   $('logoHome').onclick = newTab;
   $('newTask').onclick = newTab;
-  $('goChat').onclick = () => openChat(null);
   $('modeTask').onclick = () => { if (view === 'task') return; view = 'task'; closeCmenu(); applyView(); lastKey = ''; update(); const t = $('task'); if (t) t.focus(); };
   $('modeChat').onclick = () => { if (view === 'chat') return; const c = (S.chats || []).find((x) => !x.arch); openChat(c ? c.id : null); };
   $('hideSide').onclick = async () => { await setPref({ sidehide: true }); updateHome(); };
