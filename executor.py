@@ -1,9 +1,11 @@
-"""Does the real clicking and typing on the user's computer (Windows first)."""
+"""Does the real clicking and typing on the user's computer (Windows and Mac)."""
 import base64
 import io
 import math
 import sys
 import time
+
+import plat
 
 KEY_MAP = {
     "return": "enter", "escape": "esc", "super": "win", "page_down": "pagedown",
@@ -11,6 +13,13 @@ KEY_MAP = {
     "space": "space", "up": "up", "down": "down", "left": "left", "right": "right",
     "control": "ctrl", "ctrl": "ctrl", "alt": "alt", "shift": "shift",
 }
+
+
+if plat.IS_MAC:  # Mac names: Command and Option instead of Windows key and Alt
+    KEY_MAP.update({"super": "command", "win": "command", "windows": "command", "cmd": "command", "command": "command",
+                    "meta": "command", "alt": "option", "option": "option", "opt": "option"})
+PASTE_KEY = "command" if plat.IS_MAC else "ctrl"
+SCROLL_UNIT = 5 if plat.IS_MAC else 120  # a Mac scrolls by lines, Windows by wheel notches of 120
 
 
 def scale_factor(width: int, height: int) -> float:
@@ -24,11 +33,12 @@ def _map_key(k: str) -> str:
 
 class Executor:
     def __init__(self):
-        try:  # make coordinates match real pixels on high-DPI Windows screens
-            import ctypes
-            ctypes.windll.user32.SetProcessDPIAware()
-        except Exception:
-            pass
+        if plat.IS_WIN:
+            try:  # make coordinates match real pixels on high-DPI Windows screens
+                import ctypes
+                ctypes.windll.user32.SetProcessDPIAware()
+            except Exception:
+                pass
         import pyautogui
         pyautogui.FAILSAFE = True   # slam the mouse into a screen corner to abort
         pyautogui.PAUSE = 0.05
@@ -39,9 +49,10 @@ class Executor:
 
     def _shot(self):
         img = self.pg.screenshot()
-        sw, sh = int(img.width * self.scale), int(img.height * self.scale)
-        if self.scale < 1.0:
-            img = img.resize((sw, sh))
+        # A Retina Mac gives a picture with twice the pixels of the screen's point size; always return the size the model's clicks are scaled to.
+        target = (max(1, int(self.size[0] * self.scale)), max(1, int(self.size[1] * self.scale)))
+        if img.size != target:
+            img = img.resize(target)
         buf = io.BytesIO()
         img.convert("RGB").save(buf, format="JPEG", quality=80)  # much smaller than PNG, so it uploads faster
         return base64.b64encode(buf.getvalue()).decode()
@@ -65,7 +76,7 @@ class Executor:
             return
         old = _clip_get()
         if _clip_set(text):
-            pg.hotkey("ctrl", "v")
+            pg.hotkey(PASTE_KEY, "v")
             time.sleep(0.3)
             if old is not None:
                 _clip_set(old)
@@ -73,7 +84,7 @@ class Executor:
         try:
             import pyperclip  # fallback when the Windows clipboard call is not available
             pyperclip.copy(text)
-            pg.hotkey("ctrl", "v")
+            pg.hotkey(PASTE_KEY, "v")
             time.sleep(0.3)
             return
         except Exception:
@@ -129,9 +140,9 @@ class Executor:
             amt = int(inp.get("scroll_amount", 3))
             d = inp.get("scroll_direction", "down")
             if d in ("up", "down"):
-                pg.scroll(amt * 120 if d == "up" else -amt * 120)
+                pg.scroll(amt * SCROLL_UNIT if d == "up" else -amt * SCROLL_UNIT)
             else:
-                pg.hscroll(amt * 120 if d == "right" else -amt * 120)
+                pg.hscroll(amt * SCROLL_UNIT if d == "right" else -amt * SCROLL_UNIT)
             return "OK"
         if name == "type":
             text = inp["text"]
@@ -179,6 +190,8 @@ def _open_clipboard(u):
 
 def _clip_get():
     """Current text on the Windows clipboard, or None (not Windows, empty, or not text)."""
+    if plat.IS_MAC:
+        return plat.clip_get()
     if sys.platform != "win32":
         return None
     try:
@@ -205,6 +218,8 @@ def _clip_get():
 
 def _clip_set(text):
     """Put text on the Windows clipboard. Returns True on success."""
+    if plat.IS_MAC:
+        return plat.clip_set(text)
     if sys.platform != "win32":
         return False
     try:

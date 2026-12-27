@@ -33,6 +33,8 @@ def _data_dir():
         return os.environ["NOUS_DATA"]
     if os.name == "nt" and os.environ.get("APPDATA"):
         return os.path.join(os.environ["APPDATA"], "Nous")
+    if sys.platform == "darwin":
+        return os.path.join(os.path.expanduser("~"), "Library", "Application Support", "Nous")
     return os.path.join(os.path.expanduser("~"), ".nous")
 
 
@@ -50,6 +52,7 @@ from cursor_overlay import CursorOverlay  # noqa: E402
 import legal  # noqa: E402
 import persona  # noqa: E402
 import chat_import  # noqa: E402
+import plat  # noqa: E402
 from logger import Logger  # noqa: E402
 
 # ----------------------------------------------------------------------------- saved preferences
@@ -134,7 +137,7 @@ class KeyStore:
 
     def protected(self):
         try:
-            return open(self.path, "rb").read().startswith(b"dpapi:")
+            return open(self.path, "rb").read().startswith((b"dpapi:", b"keychain:"))
         except Exception:
             return False
 
@@ -144,6 +147,13 @@ class KeyStore:
         if os.name == "nt":
             try:
                 blob = b"dpapi:" + base64.b64encode(_dpapi(raw, True))
+            except Exception:
+                blob = None
+        elif sys.platform == "darwin":
+            try:  # the Mac Keychain holds the secret; the file only says so
+                import keyring
+                keyring.set_password("Nous", os.path.basename(os.path.dirname(self.path)) or "key", key)
+                blob = b"keychain:" + os.path.basename(os.path.dirname(self.path)).encode()
             except Exception:
                 blob = None
         if blob is None:
@@ -156,6 +166,9 @@ class KeyStore:
             blob = open(self.path, "rb").read()
             if blob.startswith(b"dpapi:"):
                 return _dpapi(base64.b64decode(blob[6:]), False).decode()
+            if blob.startswith(b"keychain:"):
+                import keyring
+                return keyring.get_password("Nous", blob[9:].decode() or "key")
             if blob.startswith(b"plain:"):
                 return base64.b64decode(blob[6:]).decode()
         except Exception:
@@ -163,6 +176,13 @@ class KeyStore:
         return None
 
     def delete(self):
+        try:
+            blob = open(self.path, "rb").read()
+            if blob.startswith(b"keychain:"):
+                import keyring
+                keyring.delete_password("Nous", blob[9:].decode() or "key")
+        except Exception:
+            pass
         try:
             os.remove(self.path)
         except FileNotFoundError:
@@ -212,6 +232,8 @@ def _place(hwnd, w, h, corner, topmost):
 
 def window_compact(tall=False):
     """While a task runs: shrink Nous to a small always-on-top box in the corner."""
+    if plat.IS_MAC:
+        return plat.mac_place(440, 210 if tall else 130, True)
     try:
         h = _find_window()
         if h:
@@ -221,6 +243,9 @@ def window_compact(tall=False):
 
 
 def window_full():
+    if plat.IS_MAC:
+        plat.mac_place(1280, 820, False)
+        return plat.mac_focus()
     try:
         h = _find_window()
         if h:
@@ -239,6 +264,8 @@ def _focus(h):
 
 def window_attention():
     """Bring the (small) window to the front without changing its size."""
+    if plat.IS_MAC:
+        return plat.mac_focus()
     try:
         h = _find_window()
         if h:
@@ -1119,6 +1146,14 @@ class App:
         return bool(self.pin) and hmac.compare_digest(self._hash(pin, self.pin["salt"]), self.pin["hash"])
 
     # --- what the window sees
+    def mac_perm(self):
+        if not plat.IS_MAC:
+            return None
+        now = time.time()
+        if now - getattr(self, "_mp_t", 0) > 3:
+            self._mp_t, self._mp = now, plat.mac_permissions()
+        return self._mp
+
     def state(self):
         r = self.runner
         with r.lock:
@@ -1136,6 +1171,9 @@ class App:
             "pin_set": bool(self.pin),
             "connected": self.keys.exists(),
             "hosted": HOSTED,
+            "platform": "mac" if os.environ.get("NOUS_TEST_PLATFORM") == "mac" else plat.NAME,
+            "stop_keys": "Ctrl + Option + Q" if os.environ.get("NOUS_TEST_PLATFORM") == "mac" else plat.STOP_KEYS,
+            "mac_perm": {"access": False, "screen": True} if os.environ.get("NOUS_TEST_PLATFORM") == "mac" else self.mac_perm(),
             "account": self.account,
             "key_protected": self.keys.protected(),
             "prefs": self.prefs,
@@ -1510,10 +1548,11 @@ def route(app, path, b):
         app.clear_history()
         r.task = None
         return 200, {"ok": True}
+    if path == "/api/mac_perm":
+        return 200, {"ok": bool(plat.IS_MAC and plat.mac_open_privacy(str(b.get("which", ""))))}
     if path == "/api/open_logs":
         try:
-            if os.name == "nt":
-                os.startfile(LOG_DIR)  # noqa
+            plat.open_folder(LOG_DIR)
             return 200, {"ok": True, "path": LOG_DIR}
         except Exception as e:
             return 200, {"ok": False, "error": str(e)[:120]}
@@ -1547,6 +1586,10 @@ def route(app, path, b):
 # ----------------------------------------------------------------------------- launching
 
 def find_browser():
+    if plat.IS_MAC:
+        app, path = plat.mac_browser()
+        plat.set_window_app(app)
+        return path
     pf = [os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"), os.environ.get("ProgramFiles", r"C:\Program Files"),
           os.environ.get("LOCALAPPDATA", "")]
     rels = [r"Microsoft\Edge\Application\msedge.exe", r"Google\Chrome\Application\chrome.exe"]

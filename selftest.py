@@ -217,5 +217,34 @@ shots = sum(1 for m in client.last_messages if m["role"] == "user" and isinstanc
 check("live loop keeps only 2 screenshots in history", shots == 2)
 shutil.rmtree(tmp)
 
+print("Mac support")
+import importlib
+import io as _io
+import base64 as _b64
+from PIL import Image as _Img
+import plat as _plat
+import executor as _ex
+check("model note is empty on Windows and Linux", _plat.system_note() == "" or _plat.IS_MAC)
+_old = _plat.IS_MAC
+_plat.IS_MAC = True
+try:
+    check("Mac note tells the model to use cmd and Spotlight", "cmd" in _plat.system_note() and "cmd+space" in _plat.system_note())
+finally:
+    _plat.IS_MAC = _old
+_old_map = dict(_ex.KEY_MAP)
+_ex.KEY_MAP.update({"super": "command", "alt": "option", "win": "command"})
+check("Windows key and Alt become Command and Option on a Mac", _ex._map_key("Super") == "command" and _ex._map_key("alt") == "option" and _ex._map_key("ctrl") == "ctrl")
+_ex.KEY_MAP.clear(); _ex.KEY_MAP.update(_old_map)
+class _FakePG:
+    def screenshot(self, region=None):
+        return _Img.new("RGB", (2880, 1800), (10, 20, 30))  # a Retina screen: twice the point size
+e2 = _ex.Executor.__new__(_ex.Executor)
+e2.pg = _FakePG(); e2.size = (1440, 900); e2.scale = _ex.scale_factor(1440, 900)
+_img = _Img.open(_io.BytesIO(_b64.b64decode(e2._shot())))
+check("Retina screenshot matches the size clicks are scaled to", _img.size == (int(1440 * e2.scale), int(900 * e2.scale)))
+check("click positions map back to screen points", e2._xy([_img.size[0] // 2, _img.size[1] // 2]) == (int((_img.size[0] // 2) / e2.scale), int((_img.size[1] // 2) / e2.scale)))
+check("Mac shortcuts that quit apps ask first", "cmd+q" in __import__("policy").ASK_KEYS)
+check("Mac permission check answers on any system", set(_plat.mac_permissions()) == {"access", "screen"})
+
 print(f"\n{passed} passed, {failed} failed")
 raise SystemExit(0 if failed == 0 else 1)

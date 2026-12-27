@@ -3,3 +3,4 @@ pyautogui
 pillow
 pynput
 pyperclip
+keyring; sys_platform == "darwin"

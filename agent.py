@@ -1,6 +1,7 @@
 """The Nous agent loop: model -> permission check -> action -> log -> repeat."""
 import time
 
+import plat
 import policy
 from settings import Settings
 
@@ -122,7 +123,7 @@ def run_task(task: str, s: Settings, client, executor, log, stop_event, ask_user
             trim_screenshots(messages, s.keep_screenshots)
         kw = {"output_config": {"effort": s.effort}} if getattr(s, "effort", "") else {}
         mark_cache(messages)
-        sysblock = [{"type": "text", "text": SYSTEM + system_extra, "cache_control": {"type": "ephemeral"}}]
+        sysblock = [{"type": "text", "text": SYSTEM + ("\n" + plat.system_note() if plat.system_note() else "") + system_extra, "cache_control": {"type": "ephemeral"}}]
         try:
             response = client.messages.create(model=s.model, max_tokens=4096, system=sysblock,
                                               messages=messages, tools=TOOLS, **kw)

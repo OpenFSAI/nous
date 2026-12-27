@@ -48,7 +48,7 @@ Last updated: December 25, 2026
 This explains what Nous does with your information. The short version: Nous runs on your computer, and OpenFSAI does not receive your tasks, screens, files or API key.
 
 What stays on your computer
-Your settings, your task history, your PIN (stored only as a salted hash), activity logs, and your Anthropic API key (encrypted with Windows protection tied to your Windows account) are stored in the Nous folder inside your Windows user data folder (%APPDATA%\\Nous). Screenshots taken during a task are deleted when the task ends unless you turn on "Keep screenshots". You can clear your history in Settings, or delete the whole folder at any time.
+Your settings, your task history, your PIN (stored only as a salted hash), activity logs, and your Anthropic API key (encrypted with your computer's own protection: Windows protection on Windows, the Keychain on a Mac) are stored in the Nous folder inside your user data folder (%APPDATA%\\Nous on Windows, ~/Library/Application Support/Nous on a Mac). Screenshots taken during a task are deleted when the task ends unless you turn on "Keep screenshots". You can clear your history in Settings, or delete the whole folder at any time.
 
 What is sent to Anthropic
 When you run a task, Nous sends Anthropic, using your API key: your task text, any "about you" text and name you saved, a recap of earlier tasks in the same tab, and screenshots of your screen while Nous works, along with a record of the actions Nous takes. Screenshots can show anything visible on your screen, including private messages, documents and account pages. Close or hide anything you do not want the AI to see before you start a task. Anthropic's terms and privacy policy govern what happens to that data; see anthropic.com.
@@ -122,7 +122,7 @@ Last updated: December 26, 2026
 This explains what Nous does with your information. The short version: the Nous app runs on your computer, but to do a task it sends your task and screenshots of your screen through OpenFSAI's server to a third-party AI service provider. Screenshots can show anything visible on your screen, so close or hide anything private before you start a task.
 
 What stays on your computer
-Your settings, your task history, your PIN (stored only as a salted hash), activity logs, and your login (encrypted with Windows protection tied to your Windows account) are stored in the Nous folder inside your Windows user profile.
+Your settings, your task history, your PIN (stored only as a salted hash), activity logs, and your login (encrypted with your computer's own protection: Windows protection on Windows, the Keychain on a Mac) are stored in the Nous folder inside your user profile.
 
 What is sent when you run a task
 Nous sends our server your task text, any "about you" text and name you saved, a recap of earlier tasks in the same tab, and screenshots of your screen while Nous works, along with a record of the actions Nous takes. Our server passes this to our AI service provider to get the next step, and returns the answer. Our server does not keep your task text or screenshots; it keeps only usage numbers (how much work was done and what it cost). The AI service provider handles that data under its own terms and privacy practices.

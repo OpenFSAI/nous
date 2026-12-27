@@ -43,7 +43,7 @@ def looks_like_card_number(text: str) -> bool:
 
 
 DENY_KEYS = {"ctrl+alt+delete", "ctrl+alt+del"}
-ASK_KEYS = {"alt+f4", "super+r", "super+x", "win+r", "win+x"}
+ASK_KEYS = {"alt+f4", "super+r", "super+x", "win+r", "win+x", "cmd+q", "command+q", "cmd+option+esc", "command+option+esc", "cmd+alt+esc", "command+alt+esc", "cmd+shift+q", "command+shift+q"}
 
 
 def check_action(name: str, inp: dict, s: Settings) -> Decision:

@@ -254,6 +254,9 @@ select.inp{text-align:left;width:200px;height:34px}
 @keyframes talk{0%,100%{transform:scaleY(1)}50%{transform:scaleY(2.6)}}
 @media (prefers-reduced-motion:reduce){.robot *{animation:none!important}}
 /* mode switch */
+.macperm{margin:12px auto 0;width:560px;max-width:calc(100% - 40px);border:1px solid var(--border);border-radius:14px;background:var(--soft);padding:14px 16px;font-size:14px}
+.macperm p{margin:4px 0 10px;color:var(--muted);font-size:13px}
+.mprow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
 .modebar{flex-shrink:0;display:flex;justify-content:center;padding:12px 70px 0}
 .modesw{display:flex;gap:4px;padding:4px;border:1px solid var(--border);border-radius:16px;background:var(--soft)}
 .modesw button{border:0;background:transparent;border-radius:12px;padding:7px 20px;text-align:left;display:flex;flex-direction:column;gap:1px;min-width:190px}
@@ -546,6 +549,14 @@ const ICON_MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const ICON_SEND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
 const ICON_STOP = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
 
+const skp = () => ((S && S.stop_keys) || 'Ctrl + Alt + Q').replace(/ /g, '');
+const osName = () => (S && S.platform === 'mac' ? 'Mac' : 'Windows');
+function macPermHtml() {
+  const m = S && S.mac_perm;
+  if (!S || S.platform !== 'mac' || !m || (m.access && m.screen)) return '';
+  const r = (k, t, ok) => `<div class="mprow"><span>${ok ? '&#10003;' : '&#9679;'} ${t}</span>${ok ? '' : `<button type="button" class="btn small" data-mp="${k}">Open Settings</button>`}</div>`;
+  return `<div class="macperm"><b>Nous needs two permissions on your Mac</b><p>In each list, switch Nous on. After you allow Screen Recording, quit Nous and open it again.</p>${r('access', 'Accessibility: lets Nous move the mouse and type', m.access)}${r('screen', 'Screen Recording: lets Nous see your screen', m.screen)}</div>`;
+}
 function homeHtml() {
   return `<div class="shell">
   <aside class="side">
@@ -558,6 +569,7 @@ function homeHtml() {
   </aside>
   <main class="main" id="mainEl">
     <div class="modebar"><div class="modesw" role="tablist"><button type="button" id="modeTask" role="tab"><b>Nous 1.1</b><span>Does tasks on your computer</span></button><button type="button" id="modeChat" role="tab"><b><span style="display:flex;color:var(--text)">${robotSvg(18, false, true)}</span>Nous Chat</b><span>Chat, build websites, make logos</span></button></div></div>
+    <div id="macPerm"></div>
     <button class="iconbtn showside" id="showSide" title="Show the tabs bar" aria-label="Show the tabs bar">${ICON_SIDEBAR}</button>
     <div class="idle" id="idle"><div class="hello"><div class="g" id="greet"></div><div class="s" id="sub"></div></div></div>
     <div class="thread hidden" id="thread"><div id="threadBody"></div></div>
@@ -568,7 +580,7 @@ function homeHtml() {
       <div class="effort" id="effortBox"><button type="button" id="effortBtn" aria-haspopup="true" aria-label="Effort"><span id="effortLabel">Medium</span>${CHEV}</button></div>
       <button class="rbtn" id="mic" aria-label="Speak a task" title="Speak a task">${ICON_MIC}</button>
       <button class="rbtn dark" id="send" aria-label="Send task">${ICON_SEND}</button>
-      <button class="rbtn dark hidden" id="stop" aria-label="Stop" title="Stop (Ctrl+Alt+Q)">${ICON_STOP}</button></div></div>
+      <button class="rbtn dark hidden" id="stop" aria-label="Stop" title="Stop (${skp()})">${ICON_STOP}</button></div></div>
     <div id="chatView">
       <div class="chmain"><div class="chhead"><span id="chHeadLogo"></span><b id="chTitle">Nous Chat</b><span class="sp"></span><button class="btn small" id="chNew" type="button">+ New chat</button></div>
         <div class="chscroll" id="chScroll"><div class="chmsgs" id="chMsgs"></div></div>
@@ -577,6 +589,7 @@ function homeHtml() {
 }
 function bindHome() {
   $('logoHome').onclick = newTab;
+  $('macPerm').onclick = async (e) => { const b = e.target.closest('[data-mp]'); if (b) { await api('/api/mac_perm', { which: b.dataset.mp }); toast('Switch Nous on in the list that opened.'); } };
   $('newTask').onclick = newTab;
   $('modeTask').onclick = () => { if (view === 'task') return; view = 'task'; closeCmenu(); applyView(); lastKey = ''; update(); const t = $('task'); if (t) t.focus(); };
   $('modeChat').onclick = () => { if (view === 'chat') return; const c = (S.chats || []).find((x) => !x.arch); openChat(c ? c.id : null); };
@@ -696,7 +709,7 @@ function updateMini() {
       : '<button class="btn dark" data-a="1">Allow</button><button class="btn" data-a="0">Don\'t allow</button>';
   } else {
     body = `<b>Nous is working</b>${esc(last ? last.t : 'Starting...')}`;
-    btns = `<button class="btn dark" data-a="stop" aria-label="Stop" title="Stop (Ctrl+Alt+Q)">${ICON_STOP}</button>`;
+    btns = `<button class="btn dark" data-a="stop" aria-label="Stop" title="Stop (${skp()})">${ICON_STOP}</button>`;
   }
   const k = body + btns;
   if (m.dataset.k !== k) {
@@ -718,6 +731,7 @@ function updateHome() {
   if (live && !showCurrent && t.thread) { curThread = t.thread; showCurrent = true; viewed = null; }
   $('av').textContent = ((p.callme || p.name || 'A')[0] || 'A').toUpperCase();
   $('goUpd').classList.toggle('hidden', !S.update);
+  { const mp = $('macPerm'), h = macPermHtml(); if (mp.dataset.k !== h) { mp.dataset.k = h; mp.innerHTML = h; } }
   const seen = new Map();
   for (let i = S.history.length - 1; i >= 0; i--) { const x = S.history[i]; if (!seen.has(x.thread)) seen.set(x.thread, x); } // oldest turn names the tab
   const latest = new Map(); S.history.forEach((x) => { if (!latest.has(x.thread)) latest.set(x.thread, x.time); });
@@ -758,7 +772,7 @@ function updateHome() {
   }
   $('task').classList.toggle('hidden', live);
   $('barTxt').classList.toggle('hidden', !live);
-  $('barTxt').textContent = S.prompt ? 'Nous is waiting for you.' : 'Nous is working. Press Ctrl+Alt+Q to stop.';
+  $('barTxt').textContent = S.prompt ? 'Nous is waiting for you.' : 'Nous is working. Press ' + skp() + ' to stop.';
   $('send').classList.toggle('hidden', live);
   $('stop').classList.toggle('hidden', !live);
   $('mic').classList.toggle('hidden', live || !p.voiceIn);
@@ -791,7 +805,7 @@ function panel() {
       row('Model', 'Every task runs on Nous 1.1, made by OpenFSAI.', `<div class="info"><b style="color:var(--text);font-size:16px">Nous 1.1</b></div>`),
       row('Nous 1.1 mode', 'Fast is the cheapest and good for simple tasks. Standard is more careful and costs about 20 times as much. Best is smartest and costs about 80 times as much.', seg('model', [['Fast', 'Fast'], ['Standard', 'Standard'], ['Best', 'Best']], p.model)),
       S.hosted ? row('Account', esc((S.account && S.account.email) || ''), `<button class="btn small" id="disc">Log out</button>`)
-        : row('Anthropic key', S.key_protected ? 'Encrypted with your Windows login.' : 'Saved on this computer.', `<button class="btn small" id="disc">Disconnect</button>`)
+        : row('Anthropic key', S.key_protected ? 'Encrypted with your ' + osName() + ' login.' : 'Saved on this computer.', `<button class="btn small" id="disc">Disconnect</button>`)
     ].join('');
     case 'Personalization': return [
       row('Theme', '', seg('theme', [['Light', 'Light'], ['Dark', 'Dark'], ['System', 'System']], p.theme)),
@@ -800,7 +814,7 @@ function panel() {
       row('What should Nous call you?', '', `<input class="inp" data-inp="callme" value="${esc(p.callme)}" aria-label="Nickname" maxlength="40" placeholder="Optional">`),
       row('Greeting on the home screen', '', seg('greeting', [['Time of day', 'Time of day'], ['Casual', 'Casual'], ['Minimal', 'Minimal'], ['None', 'None']], p.greeting)),
       row('Show recent tasks in the sidebar', '', tog('recent', p.recent)),
-      row('Show the Nous pointer while it works', 'A black and silver pointer with the OpenFSAI mark beside it, so you can follow what Nous is doing.', tog('cursor', p.cursor)),
+      ...(S.platform === 'mac' ? [] : [row('Show the Nous pointer while it works', 'A black and silver pointer with the OpenFSAI mark beside it, so you can follow what Nous is doing.', tog('cursor', p.cursor))]),
       row('About you and how you work', 'Nous reads this before every task. For example your classes, how you name files, or things to always do.', `<textarea class="ta" data-inp="about" maxlength="1500" aria-label="About you" placeholder="Optional. For example: I am a college student. Save files in Documents.">${esc(p.about)}</textarea>`)
     ].join('');
     case 'Import': return [
@@ -827,8 +841,8 @@ function panel() {
     case 'Security': return [
       row('PIN lock', S.pin_set ? 'Nous asks for your PIN when it opens.' : 'Ask for a PIN when Nous opens.',
         S.pin_set ? `<div style="display:flex;gap:8px"><button class="btn small" id="pinchg">Change</button><button class="btn small" id="pinrm">Remove</button><button class="btn small" id="pinlock">Lock now</button></div>` : `<button class="btn small" id="pinset">Set a PIN</button>`),
-      row(S.hosted ? 'Your login' : 'Your Anthropic key', S.key_protected ? 'Encrypted with your Windows login and never shown.' : 'Saved in a file on this computer, not encrypted. Keep your Windows account private.', `<div class="info">${S.key_protected ? 'Encrypted' : 'Not encrypted'}</div>`),
-      row('Emergency stop', 'Stops Nous right away, from any window. Moving the mouse into a screen corner also stops it.', `<div class="info"><b style="color:var(--text)">Ctrl + Alt + Q</b></div>`),
+      row(S.hosted ? 'Your login' : 'Your Anthropic key', S.key_protected ? 'Encrypted with your ' + osName() + ' login and never shown.' : 'Saved in a file on this computer, not encrypted. Keep your ' + osName() + ' account private.', `<div class="info">${S.key_protected ? 'Encrypted' : 'Not encrypted'}</div>`),
+      row('Emergency stop', 'Stops Nous right away, from any window. Moving the mouse into a screen corner also stops it.', `<div class="info"><b style="color:var(--text)">${S.stop_keys || 'Ctrl + Alt + Q'}</b></div>`),
       row('Activity log', 'Every action Nous took, with times. Typed text is never logged, only its length.', `<button class="btn small" id="logs">Open folder</button>`),
       row('Passwords and card numbers', 'Nous is told never to type passwords and asks you to. It also blocks card numbers itself.', `<div class="info">Protected</div>`)
     ].join('');
