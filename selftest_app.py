@@ -207,7 +207,10 @@ try:
     api("/api/answer", {"id": st["prompt"]["id"], "approve": False})
     st = waitfor(lambda x: x["task"]["status"] != "waiting" and x["task"]["status"] != "working")
     chk("saying no ends the task without doing it", st["task"]["status"] == "done" and "did not send" in st["task"]["answer"])
-    api("/api/task", {"text": "do a long thing"})
+    for _ in range(40):  # the last task's clean-up can still be finishing on a slow computer
+        if api("/api/task", {"text": "do a long thing"}).get("ok"):
+            break
+        time.sleep(0.5)
     waitfor(lambda x: x["task"] and x["task"]["status"] == "working" and x["task"]["text"] == "do a long thing")
     time.sleep(0.6)
     api("/api/stop", {})
