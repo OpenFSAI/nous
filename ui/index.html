@@ -139,10 +139,159 @@ input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px soli
 #mini.pill .btn svg{width:16px;height:16px}
 #mini.pill img{height:22px;align-self:center}
 #mini .r .btn{height:34px;padding:0 14px;font-size:13px;flex:1}
+/* ---- v0.4 ---- */
+:root{--glass:rgba(255,255,255,.40);--glassb:rgba(255,255,255,.42);--glassline:rgba(0,0,0,.10)}
+[data-theme=dark]{--glass:rgba(24,24,28,.42);--glassb:rgba(60,60,70,.34);--glassline:rgba(255,255,255,.12)}
+.hrow .hist{padding-right:36px}
+.hrow .hist .pinmark{width:11px;height:11px;margin-right:6px;vertical-align:-1px;color:var(--muted)}
+.more{position:absolute;right:5px;top:6px;width:26px;height:24px;border:0;border-radius:6px;background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:0}
+.hrow:hover .more,.more:focus-visible,.prow:hover .more{opacity:1}
+.more:hover{background:var(--border);color:var(--text)}
+.sidehead{display:flex;align-items:center;justify-content:space-between;margin:2px 0 4px}
+.sidehead .logobtn{border:0;background:transparent;padding:4px 6px;border-radius:8px;display:flex}
+.sidehead .logobtn:hover{background:var(--hover)}
+.sidehead .logo{margin:0;height:28px}
+.iconbtn{width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.iconbtn:hover{background:var(--hover);color:var(--text)}
+.iconbtn svg{width:18px;height:18px}
+.showside{position:absolute;left:12px;top:12px;z-index:5;display:none}
+.shell.nosid .side{display:none}
+.shell.nosid .showside{display:flex}
+.sq{width:100%;height:36px;border:1px solid var(--border);border-radius:10px;padding:0 12px;font-size:13.5px;background:var(--bg)}
+.sq::placeholder{color:var(--muted)}
+.sec{display:flex;align-items:center;justify-content:space-between;padding:10px 6px 2px 12px;font-size:12px;color:var(--muted)}
+.sec button{border:0;background:transparent;color:var(--muted);width:24px;height:24px;border-radius:6px;font-size:17px;line-height:1}
+.sec button:hover{background:var(--hover);color:var(--text)}
+.prow{position:relative}
+.prow>button.ph{display:flex;align-items:center;gap:8px;width:100%;height:36px;padding:0 36px 0 10px;border:0;border-radius:8px;background:transparent;font-size:14px;text-align:left}
+.prow>button.ph:hover{background:var(--hover)}
+.prow .cnt{margin-left:auto;font-size:12px;color:var(--muted)}
+.prow svg{width:15px;height:15px;flex-shrink:0;color:var(--muted)}
+.pbody{margin-left:12px;padding-left:6px;border-left:1px solid var(--border);display:flex;flex-direction:column;gap:2px}
+.pbody .empty{font-size:12.5px;color:var(--muted);padding:4px 10px}
+.pbody .newhere{font-size:13px;color:var(--muted);height:30px;border:0;background:transparent;text-align:left;padding:0 10px;border-radius:8px}
+.pbody .newhere:hover{background:var(--hover);color:var(--text)}
+.sidefoot{display:flex;align-items:center;gap:6px}
+.sidefoot .navbtn{flex:1}
+.ringbtn{width:40px;height:40px;border:0;border-radius:50%;background:transparent;padding:3px;flex-shrink:0}
+.ringbtn:hover{background:var(--hover)}
+.ringbtn svg{width:34px;height:34px;display:block}
+.cmenu{position:fixed;min-width:190px;background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 34px rgba(0,0,0,.22);padding:6px;z-index:40}
+.cmenu button{width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;border:0;background:transparent;border-radius:8px;font-size:14px;text-align:left;color:var(--text)}
+.cmenu button:hover{background:var(--hover)}
+.cmenu button.danger{color:var(--bad)}
+.cmenu .ck{margin-left:auto;color:var(--accent);font-weight:700}
+.cmenu hr{border:0;border-top:1px solid var(--border);margin:5px 4px}
+.cmenu .hd{font-size:12px;color:var(--muted);padding:4px 10px 2px}
+.upop{position:fixed;left:12px;bottom:68px;width:324px;max-height:calc(100% - 90px);overflow:auto;background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:0 14px 44px rgba(0,0,0,.24);padding:16px;z-index:40;display:flex;flex-direction:column;gap:14px}
+.ubody h4{margin:0;font-size:13px;font-weight:600;color:var(--muted);letter-spacing:.02em;text-transform:uppercase}
+.ubody .big{font-size:34px;font-weight:650;letter-spacing:-.02em;line-height:1}
+.ubody .bar{height:10px;border-radius:6px;background:var(--soft);overflow:hidden;display:flex;border:0;padding:0;margin:0}
+.ubody .bar i{display:block;height:100%}
+.ubody .legend{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)}
+.ubody .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ubody .cell{background:var(--soft);border-radius:10px;padding:9px 11px}
+.ubody .cell b{display:block;font-size:16px;font-weight:600}
+.ubody .cell span{font-size:12px;color:var(--muted)}
+.upop .row-btns{display:flex;gap:8px}
+.upop .row-btns .btn{flex:1;height:34px;padding:0;font-size:13px}
+.badge11{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 14px;border-radius:15px;background:var(--soft);font-size:13px;font-weight:600;margin-bottom:18px}
+.badge11 i{width:8px;height:8px;border-radius:50%;background:var(--accent);display:block}
+.mchip{position:relative;flex-shrink:0}
+.mchip>button{height:34px;padding:0 12px;border-radius:17px;border:0;background:var(--soft);font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;color:var(--text)}
+.mchip>button svg{width:12px;height:12px}
+.menu .sub2{margin-left:auto;font-size:12px;color:var(--muted)}
+/* settings: glass */
+#setlayer{position:fixed;inset:0;z-index:8}
+.sglass{position:absolute;inset:0;display:flex;flex-direction:column;background:radial-gradient(900px 520px at 12% 8%,color-mix(in srgb,var(--accent) 26%,transparent),transparent 62%),radial-gradient(800px 520px at 96% 92%,rgba(110,140,255,.22),transparent 62%),var(--glass);backdrop-filter:blur(28px) saturate(1.6);-webkit-backdrop-filter:blur(28px) saturate(1.6)}
+.sglass header{height:68px;flex-shrink:0;padding:0 32px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--glassline)}
+.sglass .logo{height:28px;align-self:center}
+.sglass .setnav{border-right:1px solid var(--glassline);background:transparent}
+.sglass .setnav button:hover{background:var(--glassb)}
+.sglass .setnav button.on{background:var(--glassb);box-shadow:inset 0 0 0 1px var(--glassline)}
+.sglass .group{background:var(--glassb);border:1px solid var(--glassline);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 30px rgba(0,0,0,.06)}
+.sglass .grow-row+.grow-row{border-top-color:var(--glassline)}
+.sglass .btn,.sglass .inp,.sglass .ta,.sglass select.inp{background:var(--glassb);border-color:var(--glassline)}
+.sglass .seg{border-color:var(--glassline)}
+.sglass .seg button.on{background:var(--btn)}
+.sglass h2.ph2{margin:6px 2px -6px;font-size:13px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:14px 18px}
+.chip{height:34px;padding:0 14px;border:1px solid var(--glassline);border-radius:17px;background:transparent;font-size:13.5px;font-weight:500}
+.chip:hover{background:var(--glassb)}
+.chip.on{background:var(--btn);color:var(--btntext);border-color:var(--btn)}
+.chip.dis{opacity:.4}
+select.inp{text-align:left;width:200px;height:34px}
+.pnote{padding:14px 18px;font-size:14px;line-height:1.5}
+.pnote b{font-weight:600}
+/* robot */
+.robot{display:block;color:var(--text)}
+.robot .r-head{fill:currentColor;stroke:currentColor}
+.robot .r-eye{fill:var(--bg);stroke:none;transform-box:fill-box;transform-origin:center;animation:blink 4.6s infinite}
+.robot .r-eye.b{animation-delay:.07s}
+.robot .r-mouth{stroke:var(--bg);fill:none}
+.robot .r-bulb{fill:currentColor;transform-box:fill-box;transform-origin:center;animation:bulb 1.8s ease-in-out infinite}
+.robot .r-body{animation:bob 3.2s ease-in-out infinite}
+.robot.busy .r-body{animation-duration:.9s}
+.robot.busy .r-mouth{animation:talk .5s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.robot .r-arm{transform-box:fill-box;transform-origin:center top;animation:wave 3.6s ease-in-out infinite}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+@keyframes bulb{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.25;transform:scale(.7)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
+@keyframes talk{0%,100%{transform:scaleY(1)}50%{transform:scaleY(2.2)}}
+@keyframes wave{0%,80%,100%{transform:rotate(0)}88%{transform:rotate(-16deg)}94%{transform:rotate(8deg)}}
+@media (prefers-reduced-motion:reduce){.robot *{animation:none!important}}
+/* nous chat */
+.main.chat>:not(#chatView):not(.showside){display:none!important}
+#chatView{flex:1;min-height:0;display:none}
+.main.chat #chatView{display:flex}
+.chlist{width:230px;flex-shrink:0;border-right:1px solid var(--border);padding:14px 10px;display:flex;flex-direction:column;gap:6px;overflow:auto}
+.chmain{flex:1;min-width:0;display:flex;flex-direction:column}
+.chhead{height:60px;flex-shrink:0;display:flex;align-items:center;gap:12px;padding:0 24px;border-bottom:1px solid var(--border)}
+.chhead b{font-size:16px}
+.chhead .sp{flex:1}
+.chhead .note{font-size:12.5px}
+.chscroll{flex:1;overflow:auto}
+.chmsgs{width:760px;max-width:100%;margin:0 auto;padding:28px 22px 12px;display:flex;flex-direction:column;gap:22px}
+.cmsg.user{align-self:flex-end;max-width:560px;background:var(--soft);border-radius:20px;padding:11px 17px;line-height:1.5;white-space:pre-wrap;word-wrap:break-word}
+.cmsg.bot{display:flex;gap:12px;align-items:flex-start}
+.cmsg.bot .av2{flex-shrink:0;width:30px}
+.cmsg .txt{min-width:0;flex:1;line-height:1.6}
+.cmsg .txt p{margin:0 0 10px}
+.cmsg .txt ul,.cmsg .txt ol{margin:0 0 10px;padding-left:22px}
+.cmsg .txt h3,.cmsg .txt h4{margin:14px 0 6px;font-size:16px}
+.cmsg .txt code.i{background:var(--soft);padding:1px 6px;border-radius:5px;font-size:13.5px}
+.cb{border:1px solid var(--border);border-radius:12px;overflow:hidden;margin:6px 0 12px;background:var(--card)}
+.cbh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px 6px 14px;background:var(--soft);font-size:12.5px;color:var(--muted)}
+.cbh .cba{display:flex;gap:6px;flex-wrap:wrap}
+.cbh button{height:28px;padding:0 11px;border:1px solid var(--border);border-radius:7px;background:var(--card);font-size:12.5px;font-weight:500}
+.cbh button:hover{background:var(--hover)}
+.cb pre{margin:0;padding:12px 14px;overflow:auto;max-height:320px;font-size:12.5px;line-height:1.5;font-family:Consolas,"SF Mono",monospace;white-space:pre}
+.svgprev{display:flex;align-items:center;justify-content:center;padding:22px;background:repeating-conic-gradient(#e9e9e9 0 25%,#fff 0 50%) 0 0/16px 16px}
+.svgprev img{max-width:240px;max-height:240px}
+.chdock{padding:0 24px 24px;display:flex;justify-content:center}
+.chbar{width:760px;max-width:100%;display:flex;align-items:flex-end;gap:8px;border:1px solid var(--border);border-radius:24px;padding:8px 8px 8px 18px;background:var(--card)}
+.chbar textarea{flex:1;border:0;outline:0;resize:none;font-size:15px;line-height:1.5;max-height:160px;padding:6px 0;background:transparent}
+.chstart{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:60px 20px 20px}
+.chstart h2{margin:6px 0 0;font-size:30px;letter-spacing:-.02em}
+.chstart p{margin:0;color:var(--muted)}
+.starters{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px;max-width:620px}
+.starters button{border:1px solid var(--border);background:var(--card);border-radius:14px;padding:10px 14px;font-size:13.5px;text-align:left;max-width:290px}
+.starters button:hover{background:var(--hover)}
+.cerr{color:var(--bad);font-size:14px;padding:0 4px}
+.prevwrap{width:min(1100px,94vw);height:min(760px,90vh);background:var(--card);border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.prevwrap header{height:52px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 20px;border-bottom:1px solid var(--border);font-weight:600}
+.prevwrap iframe{flex:1;border:0;background:#fff}
+.ubody{display:flex;flex-direction:column;gap:14px}
+.ubody .chart{width:100%;height:auto;display:block}
+.ubody .cap{font-size:12px;color:var(--muted);margin-top:-8px}
+#setlayer:empty{display:none}
+.hello{display:flex;flex-direction:column;align-items:center}
+select.inp option{color:#111}
 </style>
 </head>
 <body>
 <div id="root"></div>
+<div id="setlayer"></div>
 <div id="layer"></div>
 <script>
 const TOKEN = new URLSearchParams(location.search).get('t') || '';
@@ -218,7 +367,7 @@ function newGreeting() {
 
 /* ---------- screens ---------- */
 function go(next) {
-  screen = next;
+  screen = next; closeSettings(); closeCmenu(); closeUpop();
   lastKey = '';
   const root = $('root');
   if (next === 'lock') root.innerHTML = lockHtml();
@@ -226,7 +375,6 @@ function go(next) {
   else if (next === 'connect') root.innerHTML = connectHtml();
   else if (next === 'setup') { root.innerHTML = setupHtml(); bindSetup(); }
   else if (next === 'home') { root.innerHTML = homeHtml(); bindHome(); greeting = newGreeting(); }
-  else if (next === 'settings') { root.innerHTML = settingsHtml(); bindSettings(); }
   applyLook();
   update();
 }
@@ -368,40 +516,51 @@ const ICON_STOP = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6
 function homeHtml() {
   return `<div class="shell">
   <aside class="side">
-    <img class="logo" src="${logoSrc()}" alt="OpenFSAI">
+    <div class="sidehead"><button class="logobtn" id="logoHome" title="Home (new tab)" aria-label="Home"><img class="logo" src="${logoSrc()}" alt="OpenFSAI"></button><button class="iconbtn" id="hideSide" title="Hide the tabs bar" aria-label="Hide the tabs bar">${ICON_SIDEBAR}</button></div>
     <button class="navbtn" id="newTask"><span style="font-size:18px;line-height:1">+</span>New task</button>
-    <div class="label" id="recentLabel">Recent</div>
-    <div id="recent" style="display:flex;flex-direction:column;gap:2px;overflow:auto"></div>
-    <div class="grow"></div>
-    <button class="navbtn" id="goUsage" style="justify-content:space-between"><span id="spentLabel">Spent today</span><b id="spent">$0.00</b></button>
+    <button class="navbtn" id="goChat"><span style="display:flex;width:20px;justify-content:center">${robotSvg(22)}</span>Nous Chat</button>
+    <input class="sq" id="sq" type="search" placeholder="Search chats" aria-label="Search chats" autocomplete="off">
+    <div id="sideScroll" style="flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:2px"></div>
     <button class="navbtn hidden" id="goUpd" style="color:var(--accent);font-weight:600">Update available</button>
-    <button class="navbtn" id="goPerm">Permissions</button>
-    <button class="navbtn" id="goSettings"><span class="avatar" id="av">A</span>Settings</button>
+    <div class="sidefoot"><button class="navbtn" id="goSettings"><span class="avatar" id="av">A</span>Settings</button><button class="ringbtn" id="ring" aria-label="Credits and usage" title="Credits and usage"></button></div>
   </aside>
-  <main class="main">
-    <div class="idle" id="idle"><div class="hello"><div class="g" id="greet"></div><div class="s" id="sub"></div></div></div>
+  <main class="main" id="mainEl">
+    <button class="iconbtn showside" id="showSide" title="Show the tabs bar" aria-label="Show the tabs bar">${ICON_SIDEBAR}</button>
+    <div class="idle" id="idle"><div class="hello"><div class="badge11"><i></i>Nous 1.1</div><div class="g" id="greet"></div><div class="s" id="sub"></div></div></div>
     <div class="thread hidden" id="thread"><div id="threadBody"></div></div>
     <div class="dock"><div id="promptHost"></div>
       <div class="bar" id="bar"><input id="task" type="text" autocomplete="off" placeholder="What should Nous do?" aria-label="Task">
       <div class="txt hidden" id="barTxt"></div>
-      <div class="effort" id="effortBox"><button type="button" id="effortBtn" aria-haspopup="true" aria-label="Effort"><span id="effortLabel">Medium</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div>
+      <div class="mchip" id="modelBox"><button type="button" id="modelBtn" aria-haspopup="true" aria-label="Nous 1.1 mode">Nous 1.1 <span style="color:var(--muted);font-weight:500" id="modelLabel">Fast</span>${CHEV}</button></div>
+      <div class="effort" id="effortBox"><button type="button" id="effortBtn" aria-haspopup="true" aria-label="Effort"><span id="effortLabel">Medium</span>${CHEV}</button></div>
       <button class="rbtn" id="mic" aria-label="Speak a task" title="Speak a task">${ICON_MIC}</button>
       <button class="rbtn dark" id="send" aria-label="Send task">${ICON_SEND}</button>
       <button class="rbtn dark hidden" id="stop" aria-label="Stop" title="Stop (Ctrl+Alt+Q)">${ICON_STOP}</button></div></div>
+    <div id="chatView"><div class="chlist"><button class="navbtn" id="chNew"><span style="font-size:18px;line-height:1">+</span>New chat</button><div id="chList" style="display:flex;flex-direction:column;gap:2px;overflow:auto"></div></div>
+      <div class="chmain"><div class="chhead"><span id="chHeadLogo"></span><b id="chTitle">Nous Chat</b><span class="note">Not part of Nous 1.1</span><span class="sp"></span><div class="mchip"><button type="button" id="chModelBtn" aria-label="Chat model"><span id="chModel">Standard</span>${CHEV}</button></div></div>
+        <div class="chscroll" id="chScroll"><div class="chmsgs" id="chMsgs"></div></div>
+        <div class="chdock"><div style="width:760px;max-width:100%"><div class="cerr" id="chErr"></div><div class="chbar"><textarea id="chIn" rows="1" placeholder="Ask Nous Chat, or ask it to build a site or a logo" aria-label="Message"></textarea><button class="rbtn dark" id="chSend" aria-label="Send">${ICON_SEND}</button></div></div></div></div></div>
   </main></div>`;
 }
 function bindHome() {
-  $('newTask').onclick = () => { if (running()) return; curThread = newId(); turns = []; turnsKey = ''; showCurrent = false; viewed = null; greeting = newGreeting(); lastKey = ''; update(); $('task').focus(); };
+  $('logoHome').onclick = newTab;
+  $('newTask').onclick = newTab;
+  $('goChat').onclick = () => openChat(S.chats && S.chats[0] ? S.chats[0].id : null);
+  $('hideSide').onclick = async () => { await setPref({ sidehide: true }); updateHome(); };
+  $('showSide').onclick = async () => { await setPref({ sidehide: false }); updateHome(); };
+  $('sq').oninput = (e) => { searchQ = e.target.value; $('sideScroll').dataset.k = ''; updateHome(); };
+  $('sideScroll').onclick = sideClick;
   $('goUpd').onclick = () => api('/api/open_url', { which: 'update' });
-  $('goUsage').onclick = () => { tab = 'Usage'; go('settings'); };
-  $('goPerm').onclick = () => { tab = 'Permissions'; go('settings'); };
-  $('goSettings').onclick = () => { tab = 'General'; go('settings'); };
+  $('goSettings').onclick = () => openSettings('General');
+  $('ring').onclick = (e) => { e.stopPropagation(); toggleUpop(); };
   $('send').onclick = sendTask;
   $('effortBtn').onclick = (e) => { e.stopPropagation(); toggleEffort(); };
+  $('modelBtn').onclick = (e) => { e.stopPropagation(); toggleModel($('modelBtn')); };
   document.addEventListener('click', closeEffort);
   $('stop').onclick = () => api('/api/stop', {});
   $('mic').onclick = toggleMic;
   $('task').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendTask(); });
+  bindChat(); applyView();
   setTimeout(() => $('task') && $('task').focus(), 50);
 }
 const running = () => S.task && (S.task.status === 'working' || S.task.status === 'waiting');
@@ -518,68 +677,26 @@ function updateMini() {
 }
 
 function updateHome() {
-  if (!$('recent')) return;
+  if (!$('sideScroll')) return;
   const t = S.task, p = S.prefs;
   const live = running();
   if (live && !showCurrent && t.thread) { curThread = t.thread; showCurrent = true; viewed = null; }
   $('av').textContent = ((p.callme || p.name || 'A')[0] || 'A').toUpperCase();
-  $('spentLabel').textContent = S.hosted ? 'Credits left' : 'Spent today';
-  $('spent').textContent = S.hosted ? money((S.account && S.account.balance_usd) || 0) : money(S.spent_today);
   $('goUpd').classList.toggle('hidden', !S.update);
-  $('recentLabel').classList.toggle('hidden', !p.recent);
-  $('recent').classList.toggle('hidden', !p.recent);
   const seen = new Map();
   for (let i = S.history.length - 1; i >= 0; i--) { const x = S.history[i]; if (!seen.has(x.thread)) seen.set(x.thread, x); } // oldest turn names the tab
   const latest = new Map(); S.history.forEach((x) => { if (!latest.has(x.thread)) latest.set(x.thread, x.time); });
-  const tabs = [...seen.values()].sort((a, b) => latest.get(b.thread) - latest.get(a.thread));
-  const onThread = viewed ? viewed.thread : (showCurrent ? curThread : null);
-  const ICON_ARCH = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/></svg>';
-  const ICON_REST = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
-  const pinTabs = tabs.filter((h) => h.pin && !h.arch), activeTabs = tabs.filter((h) => !h.arch && !h.pin), archTabs = tabs.filter((h) => h.arch);
-  if (!archTabs.length) showArch = false;
-  const ICON_PIN = (on) => `<svg width="15" height="15" viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3z"/></svg>`;
-  const row = (h, arch) => `<div class="hrow"><button class="hist ${onThread === h.thread ? 'on' : ''}" data-id="${h.thread}" title="${esc(h.text)}">${esc(h.text)}</button>${arch ? '' : `<button class="hp ${h.pin ? 'on' : ''}" data-pin="${h.thread}" data-on="${h.pin ? 1 : 0}" title="${h.pin ? 'Unpin this tab' : 'Pin this tab'}" aria-label="${h.pin ? 'Unpin this tab' : 'Pin this tab'}">${ICON_PIN(h.pin)}</button>`}<button class="ha" ${arch ? 'data-unarch' : 'data-arch'}="${h.thread}" title="${arch ? 'Restore this tab' : 'Archive this tab'}" aria-label="${arch ? 'Restore this tab' : 'Archive this tab'}">${arch ? ICON_REST : ICON_ARCH}</button><button class="hx" data-del="${h.thread}" title="Delete this tab" aria-label="Delete this tab">\u00d7</button></div>`;
-  const hist = pinTabs.map((h) => row(h, false)).join('') + activeTabs.map((h) => row(h, false)).join('')
-    + (archTabs.length ? `<button class="hist" id="archToggle" style="color:var(--muted);margin-top:6px">${showArch ? '\u25be' : '\u25b8'} Archived (${archTabs.length})</button>` : '')
-    + (showArch ? archTabs.map((h) => row(h, true)).join('') : '');
-  const hk = hist + (activeTabs.length || archTabs.length ? '' : '<div class="note" style="padding:6px 12px">Your tasks show up here.</div>');
-  if ($('recent').dataset.k !== hk) {
-    $('recent').innerHTML = hk; $('recent').dataset.k = hk;
-    $('recent').querySelectorAll('[data-id]').forEach((b) => b.onclick = async () => {
-      if (running()) return;
-      curThread = b.dataset.id; viewed = { thread: curThread }; showCurrent = false; turnsKey = ''; lastKey = ''; updateHome();
-    });
-    const toggle = $('archToggle'); if (toggle) toggle.onclick = () => { showArch = !showArch; $('recent').dataset.k = ''; updateHome(); };
-    const setArch = (sel, flag) => $('recent').querySelectorAll(sel).forEach((b) => b.onclick = async (ev) => {
-      ev.stopPropagation();
-      const id = b.getAttribute(sel.slice(1, -1));
-      if (flag && running() && S.task && S.task.thread === id) return toast('Stop the current task first.');
-      const r = await api('/api/archive_thread', { thread: id, archive: flag });
-      if (!r.ok) return toast(r.error || 'Could not do that.');
-      S = await api('/api/state');
-      if (flag && ((viewed && viewed.thread === id) || curThread === id)) { curThread = newId(); turns = []; viewed = null; showCurrent = false; greeting = newGreeting(); }
-      turnsKey = ''; lastKey = ''; updateHome(); toast(flag ? 'Tab archived. Find it under Archived.' : 'Tab restored.');
-    });
-    $('recent').querySelectorAll('[data-pin]').forEach((b) => b.onclick = async (ev) => {
-      ev.stopPropagation();
-      const r = await api('/api/pin_thread', { thread: b.dataset.pin, pin: b.dataset.on !== '1' });
-      if (!r.ok) return toast(r.error || 'Could not do that.');
-      S = await api('/api/state'); $('recent').dataset.k = ''; updateHome(); toast(b.dataset.on === '1' ? 'Tab unpinned.' : 'Tab pinned to the top.');
-    });
-    setArch('[data-arch]', true); setArch('[data-unarch]', false);
-    $('recent').querySelectorAll('[data-del]').forEach((b) => b.onclick = (ev) => {
-      ev.stopPropagation();
-      const id = b.dataset.del;
-      if (running() && S.task && S.task.thread === id) return toast('Stop the current task first.');
-      confirmBox('Delete this tab?', 'This removes the conversation from your history. It cannot be undone.', 'Delete', async () => {
-        const r = await api('/api/delete_thread', { thread: id });
-        if (!r.ok) return toast(r.error || 'Could not delete that tab.');
-        S = await api('/api/state');
-        if ((viewed && viewed.thread === id) || curThread === id) { curThread = newId(); turns = []; viewed = null; showCurrent = false; greeting = newGreeting(); }
-        turnsKey = ''; lastKey = ''; updateHome(); toast('Tab deleted.');
-      });
-    });
-  }
+  const hk = renderSide(seen, latest) + '|' + (onThreadKey());
+  const sc = $('sideScroll');
+  if (sc.dataset.k !== hk) { sc.dataset.k = hk; sc.innerHTML = renderSide(seen, latest); }
+  document.querySelector('.shell').classList.toggle('nosid', !!p.sidehide);
+  $('ring').innerHTML = ringSvg(ringFrac());
+  $('ring').title = S.hosted ? 'Credits left: ' + money((S.account && S.account.balance_usd) || 0) : 'Spent today: ' + money(S.spent_today);
+  paintUpop();
+  $('modelLabel').textContent = p.model || 'Fast';
+  applyView();
+  if (pendingProj && S.history.some((x) => x.thread === pendingProj.thread)) { const pp = pendingProj; pendingProj = null; api('/api/thread_project', { thread: pp.thread, project: pp.proj }).then(refresh); }
+  if (view === 'chat') { const rev = (S.chat || {}).rev; if (chatId && rev !== chatRev) { chatRev = rev; if (chatData || (S.chats || []).some((c) => c.id === chatId)) loadChat(); } renderChat(); return; }
   const shownThread = viewed ? viewed.thread : (showCurrent ? curThread : null);
   const liveHere = !!(t && t.thread === shownThread);
   const tk = shownThread + '|' + S.history.length + '|' + (liveHere ? t.status : '');
@@ -611,14 +728,15 @@ function updateHome() {
   $('stop').classList.toggle('hidden', !live);
   $('mic').classList.toggle('hidden', live || !p.voiceIn);
   $('effortBox').classList.toggle('hidden', live);
+  $('modelBox').classList.toggle('hidden', live);
   $('effortLabel').textContent = p.effort || 'Medium';
   setMic();
 }
 
 /* ---------- settings ---------- */
-const TABS = ['General', 'Personalization', 'Voice', 'Permissions', 'Usage', 'Security', 'Privacy', 'About'];
+const TABS = ['General', 'Personality', 'Personalization', 'Voice', 'Permissions', 'Usage', 'Security', 'Privacy', 'About'];
 const SUBS = {
-  General: 'Your name and the AI model Nous uses.', Personalization: 'Make Nous feel like yours.',
+  General: 'Your name and the model Nous uses.', Personality: 'Choose how Nous talks to you.', Personalization: 'Make Nous feel like yours.',
   Voice: 'Talk to Nous instead of typing.', Permissions: 'Control exactly what Nous can touch.',
   get Usage() { return S && S.hosted ? 'Your credits and limits.' : 'You pay Anthropic for what Nous uses. Set your limits here.'; }, Security: 'Keep Nous and your computer safe.',
   Privacy: 'You decide what is saved.', About: 'Version and credits.'
@@ -635,7 +753,8 @@ function panel() {
   switch (tab) {
     case 'General': return [
       row('Name', '', `<input class="inp" data-inp="name" value="${esc(p.name)}" aria-label="Name" maxlength="60" placeholder="Optional">`),
-      row('AI model', 'Fast is the cheapest and good for simple tasks. Standard is more careful and costs about 20 times as much. Best is smartest and costs about 80 times as much.', seg('model', [['Fast', 'Fast'], ['Standard', 'Standard'], ['Best', 'Best']], p.model)),
+      row('Model', 'Every task runs on Nous 1.1, made by OpenFSAI.', `<div class="info"><b style="color:var(--text);font-size:16px">Nous 1.1</b></div>`),
+      row('Nous 1.1 mode', 'Fast is the cheapest and good for simple tasks. Standard is more careful and costs about 20 times as much. Best is smartest and costs about 80 times as much.', seg('model', [['Fast', 'Fast'], ['Standard', 'Standard'], ['Best', 'Best']], p.model)),
       S.hosted ? row('Account', esc((S.account && S.account.email) || ''), `<button class="btn small" id="disc">Log out</button>`)
         : row('Anthropic key', S.key_protected ? 'Encrypted with your Windows login.' : 'Saved on this computer.', `<button class="btn small" id="disc">Disconnect</button>`)
     ].join('');
@@ -653,6 +772,7 @@ function panel() {
       row('Voice input', 'Shows a microphone button. Speech is turned into text by the browser engine in this window, which sends audio over the internet to do it.', tog('voiceIn', p.voiceIn)),
       row('Send when I stop talking', '', tog('autosend', p.autosend))
     ].join('');
+    case 'Personality': return '';
     case 'Permissions': return `<div id="permrows">${permRows()}</div>`;
     case 'Usage': return [
       ...(S.hosted ? [row('Credits left', 'Buy more any time. Credits do not expire.', `<div class="info"><b style="color:var(--text);font-size:16px">${money((S.account && S.account.balance_usd) || 0)}</b></div>`),
@@ -677,7 +797,8 @@ function panel() {
       row('Task history', '', `<button class="btn small" id="clear">Clear history</button>`)
     ].join('');
     case 'About': return [
-      row('Version', '', `<div class="info">Nous ${esc(S.version)}</div>`),
+      row('Model', 'The AI model that does your tasks.', `<div class="info"><b style="color:var(--text)">Nous 1.1</b></div>`),
+      row('App version', '', `<div class="info">Nous ${esc(S.version)}</div>`),
       row('Made by', '', `<div class="info">OpenFSAI</div>`),
       row('Contact', 'Questions, bugs or feedback.', `<div class="info">contact@openfsai.com</div>`),
       row('Updates', S.update ? 'Version ' + esc(S.update.version) + ' is available.' : 'Nous checks for a newer version when it opens.', S.update ? `<button class="btn small dark" id="upd">Get the update</button>` : `<div class="info">Up to date</div>`),
@@ -688,13 +809,14 @@ function panel() {
   return '';
 }
 function settingsHtml() {
-  return `<div class="page"><header><img class="logo" src="${logoSrc()}" alt="OpenFSAI"><button class="btn small" id="back">Back to Nous</button></header>
+  return `<div class="sglass" role="dialog" aria-modal="true" aria-label="Settings"><header><img class="logo" src="${logoSrc()}" alt="OpenFSAI"><button class="btn small" id="back">Close</button></header>
   <div style="flex:1;min-height:0;display:flex"><nav class="setnav" id="setnav"></nav>
   <div style="flex:1;overflow:auto;display:flex;justify-content:center"><div class="wide" style="padding:32px 20px 48px" id="setbody"></div></div></div></div>`;
 }
 function renderPanel() {
+  if (!$('setnav')) return;
   $('setnav').innerHTML = `<div class="label" style="padding:0 12px 8px">Settings</div>` + TABS.map((t) => `<button class="${t === tab ? 'on' : ''}" data-tab="${t}">${t}</button>`).join('');
-  $('setbody').innerHTML = `<div><h1>${tab}</h1><div class="sub" style="margin-top:6px">${SUBS[tab]}</div></div><div class="group">${panel()}</div>` +
+  $('setbody').innerHTML = `<div><h1>${tab}</h1><div class="sub" style="margin-top:6px">${SUBS[tab]}</div></div>${tab === 'Usage' ? `<div class="group"><div class="pnote">${usageBody()}</div></div>` : ''}${tab === 'Personality' ? personaPage() : `<div class="group">${panel()}</div>`}` +
     (tab === 'Permissions' ? `<div class="note">${PERM_NOTE}</div>` : '') +
     (tab === 'Usage' ? `<div class="note">Limits are checked against estimated cost, so they can be a little off. ${S.hosted ? '' : ' Set a spending limit in your Anthropic account too.'}</div>` : '');
   $('setnav').querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { tab = b.dataset.tab; renderPanel(); });
@@ -704,6 +826,7 @@ function renderPanel() {
   body.querySelectorAll('[data-accent]').forEach((b) => b.onclick = async () => { await setPref({ accent: b.dataset.accent }); renderPanel(); });
   body.querySelectorAll('[data-inp]').forEach((i) => i.addEventListener('change', () => setPref({ [i.dataset.inp]: i.value })));
   if (tab === 'Permissions') bindPerm(body);
+  if (tab === 'Personality') bindPersona(body);
   const on = (id, fn) => { const e = $(id); if (e) e.onclick = fn; };
   on('disc', () => confirmBox(S.hosted ? 'Log out?' : 'Disconnect your key?', S.hosted ? 'You can log back in any time. Your credits stay on your account.' : 'Nous will stop working until you connect a key again.', S.hosted ? 'Log out' : 'Disconnect', async () => {
     const r = await api('/api/disconnect', {}); if (!r.ok) return toast(r.error); S = await api('/api/state'); route(); }));
@@ -721,7 +844,7 @@ function renderPanel() {
   on('pinlock', async () => { await api('/api/pin', { action: 'lock' }); S = await api('/api/state'); route(); });
 }
 function bindSettings() {
-  $('back').onclick = () => go('home');
+  $('back').onclick = closeSettings;
   renderPanel();
 }
 
@@ -747,6 +870,409 @@ function pinBox(mode) {
   };
 }
 
+/* ---------- v0.4: tabs bar, credits ring, Nous Chat, personality ---------- */
+const ICON_SIDEBAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>';
+const ICON_DOTS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';
+const ICON_FOLDER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+const ICON_PINSM = '<svg class="pinmark" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3z"/></svg>';
+const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+
+const robotSvg = (sz, busy) => `<svg class="robot ${busy ? 'busy' : ''}" width="${sz}" height="${sz}" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="r-body"><path d="M24 10V6"/><circle class="r-bulb" cx="24" cy="4.5" r="2.4" stroke="none"/><rect class="r-head" x="8" y="10" width="32" height="25" rx="8"/><circle class="r-eye" cx="18" cy="21.5" r="3.3"/><circle class="r-eye b" cx="30" cy="21.5" r="3.3"/><path class="r-mouth" d="M19 29h10" stroke-width="2.2"/><path d="M15 38.5h18" /><path d="M18 38.5v3.5M30 38.5v3.5"/><g class="r-arm"><path d="M8 24H4.5"/></g><path d="M40 24h3.5"/></g></svg>`;
+
+let view = 'task';             // 'task' | 'chat'
+let searchQ = '';
+let openProj = {};
+let pendingProj = null;
+let tabMap = new Map();
+let chatId = null, chatData = null, chatRev = -1, chatErr = '', chatKey = '';
+let codeStore = [];
+
+const fmtTok = (n) => { n = Number(n) || 0; return n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n); };
+const tokSum = (t) => t ? Object.values(t).reduce((a, b) => a + (Number(b) || 0), 0) : 0;
+function applyView() { const m = $('mainEl'); if (m) m.classList.toggle('chat', view === 'chat'); }
+
+function onThreadKey() { return view + '|' + (viewed ? viewed.thread : (showCurrent ? curThread : '')) + '|' + searchQ + '|' + showArch + '|' + JSON.stringify(openProj) + '|' + (S.prefs.recent ? 1 : 0); }
+function newTab() {
+  if (running()) return;
+  view = 'task'; closeSettings(); closeCmenu(); closeUpop();
+  curThread = newId(); turns = []; turnsKey = ''; showCurrent = false; viewed = null; greeting = newGreeting(); lastKey = ''; pendingProj = null;
+  applyView(); update(); const t = $('task'); if (t) t.focus();
+}
+async function refresh() {
+  S = await api('/api/state');
+  const sc = $('sideScroll'); if (sc) sc.dataset.k = '';
+  turnsKey = ''; update();
+}
+
+/* ----- small floating menu ----- */
+function closeCmenu() { const m = document.getElementById('cmenu'); if (m) m.remove(); }
+function openCmenu(btn, html, handler, right) {
+  closeCmenu();
+  const m = document.createElement('div'); m.className = 'cmenu'; m.id = 'cmenu'; m.innerHTML = html;
+  document.body.appendChild(m);
+  const r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+  let x = right ? r.right - w : r.left; x = Math.max(8, Math.min(x, window.innerWidth - w - 8));
+  let y = r.bottom + 4; if (y + h > window.innerHeight - 8) y = Math.max(8, r.top - h - 4);
+  m.style.left = x + 'px'; m.style.top = y + 'px';
+  m.onclick = (e) => { e.stopPropagation(); const b = e.target.closest('[data-act]'); if (!b) return; closeCmenu(); handler(b.dataset.act); };
+}
+function promptBox(title, value, okLabel, fn) {
+  $('layer').innerHTML = `<div class="modal"><div class="card" role="dialog" aria-modal="true"><h3>${esc(title)}</h3>
+  <input id="pbIn" class="field" maxlength="60" value="${esc(value)}" autocomplete="off"><div class="row-btns"><button class="btn dark" id="pbOk">${esc(okLabel)}</button><button class="btn" id="pbNo">Cancel</button></div></div></div>`;
+  const inp = $('pbIn'); inp.focus(); inp.select();
+  const ok = async () => { const v = inp.value.trim(); if (!v) return; closeLayer(); await fn(v); };
+  $('pbNo').onclick = closeLayer; $('pbOk').onclick = ok; inp.onkeydown = (e) => { if (e.key === 'Enter') ok(); };
+}
+
+/* ----- tab menu (the three dots) ----- */
+function tabMenu(btn, id) {
+  const h = tabMap.get(id); if (!h) return;
+  const ps = S.projects || [];
+  let html = (h.arch ? '' : `<button data-act="pin">${h.pin ? 'Unpin tab' : 'Pin to top'}</button>`) + '<button data-act="rename">Rename</button><hr>';
+  html += '<div class="hd">Move to project</div>';
+  html += ps.map((p) => `<button data-act="proj:${p.id}">${esc(p.name)}${h.proj === p.id ? '<span class="ck">&#10003;</span>' : ''}</button>`).join('');
+  if (h.proj) html += '<button data-act="proj:">Remove from project</button>';
+  html += '<button data-act="newproj">New project...</button><hr>';
+  html += h.arch ? '<button data-act="restore">Restore</button>' : '<button data-act="archive">Archive</button>';
+  html += '<button data-act="del" class="danger">Delete</button>';
+  openCmenu(btn, html, async (act) => {
+    const busyHere = running() && S.task && S.task.thread === id;
+    if (act === 'pin') { const r = await api('/api/pin_thread', { thread: id, pin: !h.pin }); if (!r.ok) return toast(r.error || 'Could not do that.'); await refresh(); toast(h.pin ? 'Tab unpinned.' : 'Tab pinned to the top.'); }
+    else if (act === 'rename') promptBox('Rename tab', h.title || h.text, 'Save', async (v) => { const r = await api('/api/rename_thread', { thread: id, title: v }); if (!r.ok) return toast('Could not rename that tab.'); await refresh(); });
+    else if (act.startsWith('proj:')) { const r = await api('/api/thread_project', { thread: id, project: act.slice(5) }); if (!r.ok) return toast('Could not move that tab.'); await refresh(); }
+    else if (act === 'newproj') promptBox('New project', '', 'Create', async (name) => {
+      const c = await api('/api/project', { action: 'create', name }); if (!c.ok) return toast('Could not create the project.');
+      await api('/api/thread_project', { thread: id, project: c.id }); openProj[c.id] = true; await refresh(); });
+    else if (act === 'archive' || act === 'restore') {
+      if (act === 'archive' && busyHere) return toast('Stop the current task first.');
+      const r = await api('/api/archive_thread', { thread: id, archive: act === 'archive' }); if (!r.ok) return toast(r.error || 'Could not do that.');
+      if (act === 'archive' && ((viewed && viewed.thread === id) || curThread === id)) { curThread = newId(); turns = []; viewed = null; showCurrent = false; greeting = newGreeting(); }
+      await refresh(); toast(act === 'archive' ? 'Tab archived. Find it under Archived.' : 'Tab restored.');
+    } else if (act === 'del') {
+      if (busyHere) return toast('Stop the current task first.');
+      confirmBox('Delete this tab?', 'This removes the conversation from your history. It cannot be undone.', 'Delete', async () => {
+        const r = await api('/api/delete_thread', { thread: id }); if (!r.ok) return toast(r.error || 'Could not delete that tab.');
+        if ((viewed && viewed.thread === id) || curThread === id) { curThread = newId(); turns = []; viewed = null; showCurrent = false; greeting = newGreeting(); }
+        lastKey = ''; await refresh(); toast('Tab deleted.'); });
+    }
+  });
+}
+function projMenu(btn, pid) {
+  const p = (S.projects || []).find((x) => x.id === pid); if (!p) return;
+  openCmenu(btn, '<button data-act="rename">Rename project</button><button data-act="del" class="danger">Delete project</button>', (act) => {
+    if (act === 'rename') promptBox('Rename project', p.name, 'Save', async (v) => { const r = await api('/api/project', { action: 'rename', id: pid, name: v }); if (!r.ok) return toast('Could not rename it.'); await refresh(); });
+    else confirmBox('Delete this project?', 'Only the project folder is removed. Its chats go back to Recent and are not deleted.', 'Delete project', async () => {
+      const r = await api('/api/project', { action: 'delete', id: pid }); if (!r.ok) return toast('Could not delete it.'); await refresh(); });
+  });
+}
+function chatMenu(btn, id) {
+  const c = (S.chats || []).find((x) => x.id === id); if (!c) return;
+  openCmenu(btn, '<button data-act="rename">Rename</button><button data-act="del" class="danger">Delete chat</button>', (act) => {
+    if (act === 'rename') promptBox('Rename chat', c.title, 'Save', async (v) => { await api('/api/chat_rename', { id, title: v }); await refresh(); if (chatId === id) loadChat(); });
+    else confirmBox('Delete this chat?', 'It cannot be undone.', 'Delete', async () => {
+      const r = await api('/api/chat_delete', { id }); if (!r.ok) return toast('Nous Chat is still answering. Try again in a moment.');
+      if (chatId === id) { chatId = newId(); chatData = null; chatKey = ''; }
+      await refresh(); });
+  }, true);
+}
+
+/* ----- sidebar content ----- */
+function sideRow(h, onThread) {
+  return `<div class="hrow"><button class="hist ${onThread === h.thread ? 'on' : ''}" data-id="${h.thread}" title="${esc(h.label)}">${h.pin && !h.arch ? ICON_PINSM : ''}${esc(h.label)}</button><button class="more" data-more="${h.thread}" aria-label="Tab options" title="Options">${ICON_DOTS}</button></div>`;
+}
+function chatRowSide(c) {
+  return `<div class="hrow"><button class="hist" data-chat="${c.id}" title="${esc(c.title)}"><span style="display:inline-block;vertical-align:-5px;margin-right:6px">${robotSvg(18)}</span>${esc(c.title || 'Chat')}</button></div>`;
+}
+function renderSide(seen, latest) {
+  const ttl = new Map(), hay = new Map();
+  S.history.forEach((x) => {
+    if (x.title && !ttl.has(x.thread)) ttl.set(x.thread, x.title);
+    hay.set(x.thread, (hay.get(x.thread) || '') + ' ' + (x.title || '') + ' ' + (x.text || '') + ' ' + (x.answer || ''));
+  });
+  const tabs = [...seen.values()].sort((a, b) => latest.get(b.thread) - latest.get(a.thread)).map((h) => Object.assign({}, h, { label: ttl.get(h.thread) || h.text }));
+  tabMap = new Map(tabs.map((h) => [h.thread, h]));
+  const onThread = view === 'task' ? (viewed ? viewed.thread : (showCurrent ? curThread : null)) : null;
+  const q = searchQ.trim().toLowerCase();
+  if (q) {
+    const hit = tabs.filter((h) => (hay.get(h.thread) || '').toLowerCase().includes(q) || h.label.toLowerCase().includes(q));
+    const chats = (S.chats || []).filter((c) => (c.title || '').toLowerCase().includes(q));
+    const projs = (S.projects || []).filter((p) => p.name.toLowerCase().includes(q));
+    let h = '';
+    if (projs.length) h += '<div class="label">Projects</div>' + projs.map((p) => `<div class="prow"><button class="ph" data-ptoggle="${p.id}" onclick="searchQ='';document.getElementById('sq').value=''">${ICON_FOLDER}${esc(p.name)}</button></div>`).join('');
+    if (hit.length) h += '<div class="label">Tabs</div>' + hit.map((t) => sideRow(t, onThread)).join('');
+    if (chats.length) h += '<div class="label">Nous Chat</div>' + chats.map(chatRowSide).join('');
+    return h || '<div class="note" style="padding:8px 12px">No chats match.</div>';
+  }
+  const inProj = (h) => h.proj && (S.projects || []).some((p) => p.id === h.proj);
+  const pinTabs = tabs.filter((h) => h.pin && !h.arch && !inProj(h));
+  const plain = tabs.filter((h) => !h.pin && !h.arch && !inProj(h));
+  const arch = tabs.filter((h) => h.arch);
+  if (!arch.length) showArch = false;
+  let out = '<div class="sec"><span>Projects</span><button id="newProj" title="New project" aria-label="New project">+</button></div>';
+  const ps = S.projects || [];
+  if (!ps.length) out += '<div class="note" style="padding:0 12px 4px">Add chats here for things you are working on.</div>';
+  ps.forEach((p) => {
+    const mine = tabs.filter((h) => h.proj === p.id && !h.arch), open = openProj[p.id] !== false;
+    out += `<div class="prow"><button class="ph" data-ptoggle="${p.id}"><span style="width:10px;color:var(--muted)">${open ? '\u25be' : '\u25b8'}</span>${ICON_FOLDER}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</span><span class="cnt">${mine.length}</span></button><button class="more" data-pmore="${p.id}" aria-label="Project options" title="Options">${ICON_DOTS}</button></div>`;
+    if (open) out += `<div class="pbody">${mine.map((h) => sideRow(h, onThread)).join('') || '<div class="empty">No chats yet</div>'}<button class="newhere" data-pnew="${p.id}">+ New chat here</button></div>`;
+  });
+  if (S.prefs.recent) {
+    out += '<div class="label" style="padding-top:12px">Recent</div>';
+    out += pinTabs.map((h) => sideRow(h, onThread)).join('') + plain.map((h) => sideRow(h, onThread)).join('');
+    if (!pinTabs.length && !plain.length && !arch.length) out += '<div class="note" style="padding:6px 12px">Your tasks show up here.</div>';
+  }
+  if (arch.length) out += `<button class="hist" id="archToggle" style="color:var(--muted);margin-top:6px">${showArch ? '\u25be' : '\u25b8'} Archived (${arch.length})</button>` + (showArch ? arch.map((h) => sideRow(h, onThread)).join('') : '');
+  return out;
+}
+function sideClick(e) {
+  const t = e.target.closest('button'); if (!t) return;
+  const d = t.dataset;
+  if (d.id) { if (running()) return; view = 'task'; curThread = d.id; viewed = { thread: curThread }; showCurrent = false; turnsKey = ''; lastKey = ''; applyView(); updateHome(); }
+  else if (d.more) tabMenu(t, d.more);
+  else if (d.chat) openChat(d.chat);
+  else if (d.ptoggle) { openProj[d.ptoggle] = openProj[d.ptoggle] === false; $('sideScroll').dataset.k = ''; updateHome(); }
+  else if (d.pmore) projMenu(t, d.pmore);
+  else if (d.pnew) { if (running()) return; newTab(); pendingProj = { thread: curThread, proj: d.pnew }; }
+  else if (t.id === 'newProj') promptBox('New project', '', 'Create', async (name) => { const r = await api('/api/project', { action: 'create', name }); if (!r.ok) return toast('Could not create the project.'); await refresh(); });
+  else if (t.id === 'archToggle') { showArch = !showArch; $('sideScroll').dataset.k = ''; updateHome(); }
+}
+
+/* ----- credits ring + usage popover ----- */
+function ringFrac() {
+  const u = S.usage && S.usage.all ? S.usage.all.cost : 0;
+  if (S.hosted) { const bal = (S.account && S.account.balance_usd) || 0; const tot = bal + u; return tot > 0 ? Math.max(0, Math.min(1, bal / tot)) : 1; }
+  const lim = S.prefs.daily; return lim ? Math.max(0, Math.min(1, 1 - S.spent_today / lim)) : 1;
+}
+function ringSvg(f) {
+  const r = 14, c = 2 * Math.PI * r;
+  return `<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="${r}" fill="none" stroke="var(--border)" stroke-width="4"/><circle cx="18" cy="18" r="${r}" fill="none" stroke="${f < 0.2 ? 'var(--bad)' : 'var(--accent)'}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 18 18)"/></svg>`;
+}
+function usageBody() {
+  const u = S.usage || { today: {}, week: {}, month: {}, all: {}, daily: [] };
+  const A = u.all || {};
+  let top;
+  if (S.hosted) {
+    const bal = (S.account && S.account.balance_usd) || 0, used = A.cost || 0, tot = bal + used, left = tot > 0 ? bal / tot : 1;
+    top = `<div><h4>Credits left</h4><div class="big" style="margin-top:6px">${money(bal)}</div></div>
+    <div><div class="bar"><i style="width:${(left * 100).toFixed(1)}%;background:var(--accent)"></i></div><div class="legend" style="margin-top:6px"><span>${money(bal)} left</span><span>${money(used)} used</span></div></div>`;
+  } else {
+    const lim = S.prefs.daily, sp = S.spent_today, f = lim ? Math.min(1, sp / lim) : 0;
+    top = `<div><h4>Spent today</h4><div class="big" style="margin-top:6px">${money(sp)}</div></div>
+    <div><div class="bar"><i style="width:${(f * 100).toFixed(1)}%;background:var(--accent)"></i></div><div class="legend" style="margin-top:6px"><span>${lim ? money(Math.max(0, lim - sp)) + ' left of your ' + money(lim) + ' daily limit' : 'No daily limit set'}</span></div></div>`;
+  }
+  const cell = (lab, x) => `<div class="cell"><b>${money((x && x.cost) || 0)}</b><span>${lab} &middot; ${fmtTok(x && x.tokens)} tokens</span></div>`;
+  const tcell = (lab, n) => `<div class="cell"><b>${fmtTok(n)}</b><span>${lab}</span></div>`;
+  const days = u.daily || [], mx = Math.max(0.0001, ...days.map((d) => d.cost));
+  const bars = days.map((d, i) => { const h = Math.max(2, Math.round((d.cost / mx) * 46)); return `<rect x="${i * 20.8 + 2}" y="${52 - h}" width="14" height="${h}" rx="3" fill="${d.cost > 0 ? 'var(--accent)' : 'var(--border)'}"><title>${esc(d.d)}: ${money(d.cost)}</title></rect>`; }).join('');
+  return `<div class="ubody">${top}
+  <div class="grid">${cell('Today', u.today)}${cell('7 days', u.week)}${cell('30 days', u.month)}${cell('All time', u.all)}</div>
+  <div><h4>Tokens used (all time)</h4></div>
+  <div class="grid">${tcell('Sent to Nous', A.in)}${tcell('Written by Nous', A.out)}${tcell('Reused (cached)', (A.cr || 0) + (A.cw || 0))}${tcell(`${A.task || 0} tasks, ${A.chat || 0} chats`, A.tokens)}</div>
+  <div><h4>Last 14 days</h4><svg class="chart" viewBox="0 0 292 56" style="margin-top:8px">${bars}</svg></div></div>`;
+}
+function closeUpop() { const m = document.getElementById('upop'); if (m) m.remove(); }
+function toggleUpop() {
+  if (document.getElementById('upop')) return closeUpop();
+  closeCmenu();
+  const m = document.createElement('div'); m.className = 'upop'; m.id = 'upop';
+  m.onclick = (e) => e.stopPropagation();
+  document.body.appendChild(m); paintUpop();
+}
+function paintUpop() {
+  const m = document.getElementById('upop'); if (!m) return;
+  const html = usageBody() + `<div class="row-btns">${S.hosted ? [5, 10, 25].map((n) => `<button class="btn" data-buy="p${n}">+$${n}</button>`).join('') : ''}<button class="btn" id="upFull">Full details</button></div>`;
+  if (m.dataset.k === html) return; m.dataset.k = html; m.innerHTML = html;
+  m.querySelectorAll('[data-buy]').forEach((b) => b.onclick = async () => { const r = await api('/api/buy', { pack: b.dataset.buy }); toast(r.ok ? 'Finish paying in your browser. Credits appear here after.' : r.error); });
+  $('upFull').onclick = () => { closeUpop(); openSettings('Usage'); };
+}
+
+/* ----- model chip (Nous 1.1) ----- */
+const MODES = [['Fast', 'Cheapest. Good for simple tasks.'], ['Standard', 'More careful. Costs about 20 times as much.'], ['Best', 'Smartest. Costs about 80 times as much.']];
+function toggleModel(btn) {
+  openCmenu(btn, '<div class="hd">Nous 1.1 mode</div>' + MODES.map(([n, d]) => `<button data-act="${n}"><span>${n}<br><span style="font-size:12px;color:var(--muted)">${d}</span></span>${S.prefs.model === n ? '<span class="ck">&#10003;</span>' : ''}</button>`).join(''), async (n) => { await setPref({ model: n }); updateHome(); }, false);
+}
+
+/* ----- settings as a glass layer ----- */
+function openSettings(t) {
+  if (t) tab = t;
+  if (screen !== 'home') return;
+  closeCmenu(); closeUpop();
+  $('setlayer').innerHTML = settingsHtml(); bindSettings();
+  applyLook();
+}
+function closeSettings() { const l = document.getElementById('setlayer'); if (l) l.innerHTML = ''; }
+
+/* ----- personality page ----- */
+function personaPage() {
+  const o = S.persona_opts, v = S.prefs.persona || {};
+  const choice = (id) => {
+    const [label, opts] = o.choices[id];
+    const ctl = opts.length <= 3
+      ? `<div class="seg">${opts.map((x) => `<button type="button" class="${v[id] === x ? 'on' : ''}" data-pseg="${id}" data-val="${esc(x)}">${esc(x)}</button>`).join('')}</div>`
+      : `<select class="inp" data-psel="${id}" aria-label="${esc(label)}">${opts.map((x) => `<option ${v[id] === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+    return row(label, '', ctl);
+  };
+  const grp = (title, ids) => `<h2 class="ph2">${title}</h2><div class="group">${ids.map(choice).join('')}</div>`;
+  const nT = (v.traits || []).length;
+  return `<div class="pnote glassnote">${esc('Right now Nous sounds: ' + (S.persona_note || 'balanced and neutral') + '.')}</div>
+  <h2 class="ph2">Quick styles</h2>
+  <div class="group"><div class="chips">${o.presets.map((p) => `<button type="button" class="chip ${v.preset === p ? 'on' : ''}" data-preset="${esc(p)}" title="${esc(o.preset_text[p] || 'No special style.')}">${esc(p)}</button>`).join('')}</div>
+  <div class="pnote" style="padding-top:0;color:var(--muted)">${esc(o.preset_text[v.preset] || 'Nous uses its normal, balanced style.')}</div></div>
+  <h2 class="ph2">Personality traits (pick up to ${o.max_traits})</h2>
+  <div class="group"><div class="chips">${o.traits.map((t) => { const on = (v.traits || []).includes(t); return `<button type="button" class="chip ${on ? 'on' : ''} ${!on && nT >= o.max_traits ? 'dis' : ''}" data-trait="${esc(t)}">${esc(t)}</button>`; }).join('')}</div></div>
+  ${grp('How it sounds', ['tone', 'length', 'humor', 'energy', 'emoji', 'format'])}
+  ${grp('How it explains', ['level', 'vocab', 'analogies'])}
+  ${grp('How it works with you', ['role', 'direct', 'ask', 'initiative', 'encourage'])}
+  ${grp('Language', ['lang', 'spelling'])}
+  <h2 class="ph2">In your own words</h2>
+  <div class="group">
+    ${row('Extra instructions', 'Anything else about how you want Nous to talk to you.', `<textarea class="ta" data-ptxt="custom" maxlength="${o.texts.custom}" aria-label="Extra instructions" placeholder="For example: Call me Captain. Explain things with sports examples.">${esc(v.custom || '')}</textarea>`)}
+    ${row('Words and phrases to avoid', '', `<input class="inp" data-ptxt="avoid" maxlength="${o.texts.avoid}" value="${esc(v.avoid || '')}" aria-label="Words to avoid" placeholder="Optional">`)}
+    ${row('End every reply with', '', `<input class="inp" data-ptxt="signoff" maxlength="${o.texts.signoff}" value="${esc(v.signoff || '')}" aria-label="Sign-off" placeholder="Optional">`)}
+  </div>
+  <div class="group">${row('Start over', 'Puts every personality option back to its default.', '<button class="btn small" id="personaReset">Reset personality</button>')}</div>
+  <div class="note">These options change how Nous talks. They never change what Nous is allowed to do, and Nous will not flatter you or hide a problem because of them. Your choices apply to tasks and to Nous Chat.</div>`;
+}
+async function savePersona(patch, render) {
+  const v = Object.assign({}, S.prefs.persona, patch);
+  await setPref({ persona: v });
+  const st = await api('/api/state'); S.prefs.persona = st.prefs.persona; S.persona_note = st.persona_note;
+  if (render !== false) renderPanel();
+}
+function bindPersona(body) {
+  const o = S.persona_opts;
+  body.querySelectorAll('[data-preset]').forEach((b) => b.onclick = () => savePersona({ preset: b.dataset.preset }));
+  body.querySelectorAll('[data-trait]').forEach((b) => b.onclick = () => {
+    const cur = (S.prefs.persona.traits || []).slice(), t = b.dataset.trait, i = cur.indexOf(t);
+    if (i >= 0) cur.splice(i, 1); else { if (cur.length >= o.max_traits) return toast('You can pick up to ' + o.max_traits + ' traits.'); cur.push(t); }
+    savePersona({ traits: cur });
+  });
+  body.querySelectorAll('[data-pseg]').forEach((b) => b.onclick = () => savePersona({ [b.dataset.pseg]: b.dataset.val }));
+  body.querySelectorAll('[data-psel]').forEach((s) => s.onchange = () => savePersona({ [s.dataset.psel]: s.value }));
+  body.querySelectorAll('[data-ptxt]').forEach((i) => i.addEventListener('change', () => savePersona({ [i.dataset.ptxt]: i.value }, false)));
+  const r = $('personaReset'); if (r) r.onclick = () => confirmBox('Reset personality?', 'Every personality option goes back to its default.', 'Reset', async () => { await setPref({ persona: {} }); const st = await api('/api/state'); S.prefs.persona = st.prefs.persona; S.persona_note = st.persona_note; renderPanel(); });
+}
+
+/* ----- Nous Chat ----- */
+function openChat(id) {
+  view = 'chat'; closeSettings(); closeCmenu(); closeUpop();
+  chatId = id || newId(); chatData = null; chatKey = ''; chatRev = -1; chatErr = '';
+  applyView(); if (id) loadChat(); renderChat(true);
+  setTimeout(() => $('chIn') && $('chIn').focus(), 50);
+}
+async function loadChat() {
+  const id = chatId; const r = await api('/api/chat?id=' + encodeURIComponent(id));
+  if (id !== chatId) return;
+  chatData = r && r.msgs ? r : null; renderChat();
+}
+function svgUri(code) { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(code); }
+function inl(s) {
+  return esc(s).replace(/`([^`]+)`/g, '<code class="i">$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>');
+}
+function mdText(t) {
+  let out = '', list = null, para = [];
+  const flushP = () => { if (para.length) { out += '<p>' + para.map(inl).join('<br>') + '</p>'; para = []; } };
+  const flushL = () => { if (list) { out += `<${list.t}>` + list.i.map((x) => '<li>' + inl(x) + '</li>').join('') + `</${list.t}>`; list = null; } };
+  for (const ln of t.replace(/\r/g, '').split('\n')) {
+    let m;
+    if (!ln.trim()) { flushP(); flushL(); continue; }
+    if ((m = ln.match(/^#{1,4}\s+(.*)/))) { flushP(); flushL(); out += '<h4>' + inl(m[1]) + '</h4>'; continue; }
+    if ((m = ln.match(/^\s*[-*]\s+(.*)/))) { flushP(); if (!list || list.t !== 'ul') { flushL(); list = { t: 'ul', i: [] }; } list.i.push(m[1]); continue; }
+    if ((m = ln.match(/^\s*\d+[.)]\s+(.*)/))) { flushP(); if (!list || list.t !== 'ol') { flushL(); list = { t: 'ol', i: [] }; } list.i.push(m[1]); continue; }
+    flushL(); para.push(ln);
+  }
+  flushP(); flushL(); return out;
+}
+function codeHtml(lang, code) {
+  const i = codeStore.push({ lang, code }) - 1, l = (lang || '').toLowerCase();
+  const isHtml = l === 'html', isSvg = l === 'svg' || (!l && /^\s*<svg[\s>]/i.test(code));
+  const label = isHtml ? 'Website (HTML)' : isSvg ? 'Logo (SVG)' : (l || 'Code');
+  const b = (a, t) => `<button type="button" data-cact="${a}" data-ci="${i}">${t}</button>`;
+  const btns = (isHtml ? b('preview', 'Preview') + b('savehtml', 'Save .html') : '') + (isSvg ? b('savesvg', 'Save SVG') + b('savepng', 'Save PNG') : '') + b('copy', 'Copy');
+  return `<div class="cb"><div class="cbh"><span>${esc(label)}</span><div class="cba">${btns}</div></div>${isSvg ? `<div class="svgprev"><img alt="Logo preview" src="${svgUri(code)}"></div>` : ''}<pre>${esc(code)}</pre></div>`;
+}
+function mdAll(text) {
+  let out = '', last = 0; const re = /```([A-Za-z0-9_+-]*)[^\n]*\n([\s\S]*?)```/g; let m;
+  while ((m = re.exec(text))) { out += mdText(text.slice(last, m.index)) + codeHtml(m[1], m[2].replace(/\n$/, '')); last = re.lastIndex; }
+  const rest = text.slice(last), open = rest.match(/```([A-Za-z0-9_+-]*)[^\n]*\n([\s\S]*)$/);
+  if (open) out += mdText(rest.slice(0, open.index)) + codeHtml(open[1], open[2]); else out += mdText(rest);
+  return out;
+}
+function download(name, data, type) {
+  const blob = data instanceof Blob ? data : new Blob([data], { type });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Download started: ' + name);
+}
+function svgToPng(code, cb) {
+  const img = new Image();
+  img.onload = () => { const w = img.naturalWidth || 512, h = img.naturalHeight || 512, k = Math.max(1, 1024 / Math.max(w, h)); const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); c.toBlob(cb, 'image/png'); };
+  img.onerror = () => toast('Could not turn that logo into a PNG.');
+  img.src = svgUri(code);
+}
+function previewSite(code) {
+  $('layer').innerHTML = `<div class="modal"><div class="prevwrap"><header><span>Preview (runs in a safe sandbox)</span><span style="display:flex;gap:8px"><button class="btn small" id="pvSave">Save .html</button><button class="btn small" id="pvClose">Close</button></span></header><iframe id="pvFrame" title="Site preview" sandbox="allow-scripts"></iframe></div></div>`;
+  $('pvFrame').srcdoc = code; $('pvClose').onclick = closeLayer; $('pvSave').onclick = () => download('nous-site.html', code, 'text/html');
+}
+function codeAction(a, i) {
+  const c = codeStore[i]; if (!c) return;
+  if (a === 'preview') previewSite(c.code);
+  else if (a === 'savehtml') download('nous-site.html', c.code, 'text/html');
+  else if (a === 'savesvg') download('nous-logo.svg', c.code, 'image/svg+xml');
+  else if (a === 'savepng') svgToPng(c.code, (b) => b && download('nous-logo.png', b));
+  else if (a === 'copy') { (navigator.clipboard ? navigator.clipboard.writeText(c.code) : Promise.reject()).then(() => toast('Copied.'), () => toast('Could not copy. Select the text and press Ctrl+C.')); }
+}
+const STARTERS = ['Build me a landing page for a lemonade stand', 'Design a simple logo for a coffee shop called Ember', 'Make a small to-do list website I can use right away', 'Explain how compound interest works'];
+function renderChat(force) {
+  if (view !== 'chat' || !$('chMsgs')) return;
+  const ch = S.chat || {}, busy = ch.busy === chatId, msgs = (chatData && chatData.msgs) || [];
+  const err = chatErr || (!busy && ch.error && chatData ? ch.error : '');
+  const list = S.chats || [], mode = S.prefs.chatmodel || 'Standard';
+  const key = JSON.stringify([chatId, msgs.length, msgs.length ? msgs[msgs.length - 1].content.length : 0, busy, err, mode, list.map((c) => c.id + c.title)]);
+  if (!force && key === chatKey) return; chatKey = key;
+  $('chTitle').textContent = (chatData && chatData.title) || 'New chat';
+  $('chModel').textContent = mode; $('chHeadLogo').innerHTML = robotSvg(30, busy);
+  $('chList').innerHTML = list.map((c) => `<div class="hrow"><button class="hist ${c.id === chatId ? 'on' : ''}" data-chat="${c.id}" title="${esc(c.title)}">${esc(c.title || 'Chat')}</button><button class="more" data-chmore="${c.id}" aria-label="Chat options" title="Options">${ICON_DOTS}</button></div>`).join('') || '<div class="note" style="padding:6px 12px">Your chats show up here.</div>';
+  codeStore = [];
+  const box = $('chMsgs'), sc = $('chScroll'), near = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 120;
+  if (!msgs.length && !busy) {
+    box.innerHTML = `<div class="chstart">${robotSvg(64)}<h2>Nous Chat</h2><p>Chat about anything. Ask it to build a website or design a logo.</p><div class="starters">${STARTERS.map((s) => `<button type="button" data-start="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
+  } else {
+    box.innerHTML = msgs.map((m) => m.role === 'user' ? `<div class="cmsg user">${esc(m.content)}</div>`
+      : `<div class="cmsg bot"><div class="av2">${robotSvg(30)}</div><div class="txt">${mdAll(m.content)}</div></div>`).join('')
+      + (busy ? `<div class="cmsg bot"><div class="av2">${robotSvg(30, true)}</div><div class="txt"><span class="status dots">Thinking</span></div></div>` : '');
+  }
+  $('chErr').textContent = err; $('chSend').disabled = busy;
+  if (near || force || busy) sc.scrollTop = sc.scrollHeight;
+}
+async function sendChat(text) {
+  const inp = $('chIn'); text = (text || inp.value).trim(); if (!text) return;
+  if ((S.chat || {}).busy) return toast('Nous Chat is still answering.');
+  const r = await api('/api/chat_send', { id: chatId, text });
+  if (!r.ok) { chatErr = r.error || 'Could not send that.'; renderChat(true); return; }
+  chatErr = ''; chatId = r.id; inp.value = ''; inp.style.height = 'auto';
+  S = await api('/api/state'); chatRev = (S.chat || {}).rev; await loadChat();
+}
+function bindChat() {
+  $('chNew').onclick = () => openChat(null);
+  $('chSend').onclick = () => sendChat();
+  const inp = $('chIn');
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); } });
+  inp.addEventListener('input', () => { inp.style.height = 'auto'; inp.style.height = Math.min(160, inp.scrollHeight) + 'px'; });
+  $('chModelBtn').onclick = (e) => { e.stopPropagation(); openCmenu($('chModelBtn'), '<div class="hd">Chat model</div>' + MODES.map(([n, d]) => `<button data-act="${n}"><span>${n}<br><span style="font-size:12px;color:var(--muted)">${d}</span></span>${(S.prefs.chatmodel || 'Standard') === n ? '<span class="ck">&#10003;</span>' : ''}</button>`).join(''), async (n) => { await setPref({ chatmodel: n }); renderChat(true); }, true); };
+  $('chList').onclick = (e) => { const t = e.target.closest('button'); if (!t) return; if (t.dataset.chat) openChat(t.dataset.chat); else if (t.dataset.chmore) chatMenu(t, t.dataset.chmore); };
+  $('chMsgs').onclick = (e) => { const t = e.target.closest('button'); if (!t) return; if (t.dataset.cact) codeAction(t.dataset.cact, +t.dataset.ci); else if (t.dataset.start) sendChat(t.dataset.start); };
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if ($('layer') && $('layer').innerHTML) closeLayer();
+  else if (document.getElementById('cmenu') || document.getElementById('upop')) { closeCmenu(); closeUpop(); }
+  else if ($('setlayer') && $('setlayer').innerHTML) closeSettings();
+});
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#cmenu,[data-more],[data-pmore],[data-chmore],#chModelBtn,#modelBtn')) closeCmenu();
+  if (!e.target.closest('#upop,#ring')) closeUpop();
+});
+
 /* ---------- routing and polling ---------- */
 function route() {
   if (!S) return;
@@ -756,7 +1282,7 @@ function route() {
   else if (S.prefs.terms !== S.legal_version) next = 'terms';
   else if (!S.connected) next = 'connect';
   else if (!S.prefs.setup_done) next = 'setup';
-  else next = (screen === 'settings') ? 'settings' : 'home';
+  else next = 'home';
   if (next !== screen) go(next);
 }
 document.addEventListener('input', (e) => { if (e.target && e.target.id === 'pw') showRules(); });
