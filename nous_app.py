@@ -532,6 +532,23 @@ def fake_run(text, log, stop, ask_user):
     return "done"
 
 
+ATT_DIR = os.path.join(DATA, "att")
+ATT_LIMITS = {"image": 5_000_000, "pdf": 8_000_000, "text": 300_000}
+IMG_MIME = {"image/jpeg", "image/png", "image/gif", "image/webp"}
+TEXT_EXT = {".txt", ".md", ".csv", ".tsv", ".json", ".xml", ".html", ".htm", ".css", ".js", ".ts", ".tsx", ".jsx", ".py", ".java", ".c", ".h", ".cpp", ".cs", ".go", ".rs", ".rb", ".php", ".sh", ".bat", ".ps1", ".sql", ".yaml", ".yml", ".toml", ".ini", ".cfg", ".log", ".tex", ".swift", ".kt", ".r", ".lua"}
+
+
+def att_kind(name, mime):
+    ext = os.path.splitext(name or "")[1].lower()
+    if mime in IMG_MIME:
+        return "image"
+    if mime == "application/pdf" or ext == ".pdf":
+        return "pdf"
+    if (mime or "").startswith("text/") or ext in TEXT_EXT:
+        return "text"
+    return ""
+
+
 CHAT_SYSTEM = """You are Nous Chat, a friendly AI assistant made by OpenFSAI. You are a chat assistant that talks with the person. You do not control their computer.
 
 Rules:
@@ -548,6 +565,8 @@ You can build things:
 
 def fake_chat(text):
     low = text.lower()
+    if "[file:" in low or "[image]" in low or "[document]" in low:
+        return "I can see what you attached. " + ("It is a photo." if "[image]" in low else "It is a file.")
     if "logo" in low:
         return ("Here is a simple logo.\n\n```svg\n<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\"><rect width=\"120\" height=\"120\" rx=\"26\" fill=\"#111\"/>"
                 "<circle cx=\"60\" cy=\"60\" r=\"30\" fill=\"none\" stroke=\"#fff\" stroke-width=\"8\"/><circle cx=\"60\" cy=\"60\" r=\"10\" fill=\"#fff\"/></svg>\n```\n\nIt uses black and white.")
@@ -584,6 +603,8 @@ class App:
         self.chats_path = os.path.join(DATA, "chats.json")
         self.chats = [c for c in _read_json(self.chats_path, []) if isinstance(c, dict) and isinstance(c.get("id"), str) and isinstance(c.get("msgs"), list)]
         self.chat_busy = ""
+        self.chat_partial = ""
+        self.chat_stop = threading.Event()
         self.chat_error = ""
         self.chat_rev = 0
         self.mem = {}
@@ -888,7 +909,7 @@ class App:
         with self.lock:
             for c in self.chats:
                 if c["id"] == cid:
-                    return {"id": c["id"], "title": c.get("title", ""), "msgs": list(c["msgs"])}
+                    return {"id": c["id"], "title": c.get("title", ""), "msgs": list(c["msgs"]), "partial": self.chat_partial if self.chat_busy == cid else ""}
         return None
 
     def chat_delete(self, cid):
@@ -896,6 +917,11 @@ class App:
             if self.chat_busy == cid:
                 return False
             n = len(self.chats)
+            for c in self.chats:
+                if c["id"] == cid:
+                    for m in c["msgs"]:
+                        for a in m.get("atts", []):
+                            self.att_remove(a.get("id"))
             self.chats = [c for c in self.chats if c["id"] != cid]
             if len(self.chats) != n:
                 self._save_chats()
@@ -1003,10 +1029,73 @@ class App:
                     return True
         return False
 
-    def chat_send(self, cid, text):
+    # --- attachments (photos, PDFs and text files sent with a chat message)
+    def att_path(self, aid):
+        return os.path.join(ATT_DIR, aid) if isinstance(aid, str) and re.fullmatch(r"[a-f0-9]{16}", aid) else ""
+
+    def att_remove(self, aid):
+        p = self.att_path(aid)
+        if p:
+            try:
+                os.remove(p)
+            except OSError:
+                pass
+
+    def att_save(self, name, mime, data):
+        """Stores one uploaded file. Returns the attachment record, or an error string."""
+        name = re.sub(r"[^\w .()\-]", "_", os.path.basename(str(name or "file")))[:80] or "file"
+        kind = att_kind(name, mime)
+        if not kind:
+            return "That kind of file is not supported. You can attach photos, PDFs and text or code files."
+        if not data or len(data) > ATT_LIMITS[kind]:
+            return f"That file is too large. The limit for this kind of file is {ATT_LIMITS[kind] // 1_000_000 if kind != 'text' else 300} {'MB' if kind != 'text' else 'KB'}."
+        if kind == "text":
+            try:
+                data.decode("utf-8")
+            except UnicodeDecodeError:
+                return "That does not look like a text file."
+            if b"\0" in data:
+                return "That does not look like a text file."
+        if kind == "image" and not (data[:3] == b"\xff\xd8\xff" or data[:8] == b"\x89PNG\r\n\x1a\n" or data[:4] == b"GIF8" or data[8:12] == b"WEBP"):
+            return "That image could not be read."
+        if kind == "pdf" and not data.startswith(b"%PDF"):
+            return "That PDF could not be read."
+        os.makedirs(ATT_DIR, exist_ok=True)
+        aid = secrets.token_hex(8)
+        with open(os.path.join(ATT_DIR, aid), "wb") as f:
+            f.write(data)
+        if kind == "image":
+            mime = "image/jpeg" if data[:3] == b"\xff\xd8\xff" else "image/png" if data[:4] == b"\x89PNG" else "image/gif" if data[:4] == b"GIF8" else "image/webp"
+        return {"id": aid, "name": name, "kind": kind, "mime": mime if kind == "image" else ("application/pdf" if kind == "pdf" else "text/plain")}
+
+    def att_blocks(self, m, keep):
+        """The message content as the AI should see it: the text plus any files (only for recent messages, to keep requests small)."""
+        atts = m.get("atts") or []
+        if not atts:
+            return m["content"][:60000]
+        blocks = []
+        for a in atts:
+            p = self.att_path(a.get("id"))
+            if not keep or not p or not os.path.exists(p):
+                blocks.append({"type": "text", "text": f"[The person attached \"{a.get('name', 'a file')}\" earlier, but it is no longer available.]"})
+                continue
+            raw = open(p, "rb").read()
+            if a["kind"] == "text":
+                blocks.append({"type": "text", "text": f"[File: {a['name']}]\n{raw.decode('utf-8', 'replace')[:120000]}\n[End of file]"})
+            else:
+                blocks.append({"type": "image" if a["kind"] == "image" else "document", "source": {"type": "base64", "media_type": a["mime"], "data": base64.b64encode(raw).decode()}})
+        blocks.append({"type": "text", "text": m["content"][:60000] or "Please look at the attached file."})
+        return blocks
+
+    def chat_send(self, cid, text, atts=None):
         """Starts one reply in the background. Returns (chat id, error)."""
         text = str(text or "").strip()[:8000]
-        if not text:
+        good = []
+        for a in (atts or [])[:5]:
+            if isinstance(a, dict) and self.att_path(a.get("id")) and os.path.exists(self.att_path(a["id"])):
+                thumb = a.get("thumb") if isinstance(a.get("thumb"), str) and a["thumb"].startswith("data:image/jpeg;base64,") and len(a["thumb"]) < 40000 else ""
+                good.append({"id": a["id"], "name": str(a.get("name", "file"))[:80], "kind": a.get("kind"), "mime": a.get("mime"), "thumb": thumb})
+        if not text and not good:
             return "", "Type a message first."
         if not (isinstance(cid, str) and re.fullmatch(r"[A-Za-z0-9]{6,32}", cid)):
             cid = secrets.token_hex(6)
@@ -1015,11 +1104,16 @@ class App:
                 return "", "Nous Chat is still answering."
             c = next((x for x in self.chats if x["id"] == cid), None)
             if not c:
-                c = {"id": cid, "title": " ".join(text.split())[:48], "time": time.time(), "msgs": []}
+                c = {"id": cid, "title": " ".join((text or (good[0]["name"] if good else "")).split())[:48], "time": time.time(), "msgs": []}
                 self.chats.append(c)
             c.pop("arch", None)
-            c["msgs"].append({"role": "user", "content": text, "time": time.time()})
+            um = {"role": "user", "content": text, "time": time.time()}
+            if good:
+                um["atts"] = good
+            c["msgs"].append(um)
             c["msgs"] = c["msgs"][-80:]
+            self.chat_partial = ""
+            self.chat_stop.clear()
             c["time"] = time.time()
             self.chat_busy, self.chat_error = cid, ""
             self.chat_rev += 1
@@ -1029,16 +1123,36 @@ class App:
 
     def _chat_run(self, cid):
         reply, cost, tok, err = "", 0.0, {}, ""
+        last_bump = [0.0]
+
+        def push(txt):
+            """Shows the words written so far (the window picks them up a few times a second)."""
+            with self.lock:
+                self.chat_partial = txt
+                if time.time() - last_bump[0] > 0.2:
+                    last_bump[0] = time.time()
+                    self.chat_rev += 1
+
         try:
             with self.lock:
                 c = next(x for x in self.chats if x["id"] == cid)
-                convo = [{"role": m["role"], "content": m["content"][:60000]} for m in c["msgs"][-16:]]
+                recent = c["msgs"][-16:]
+                withfiles = [i for i, m in enumerate(recent) if m.get("atts")][-3:]  # only the newest few messages carry their files
+                convo = [{"role": m["role"], "content": self.att_blocks(m, i in withfiles) if m["role"] == "user" else m["content"][:60000]} for i, m in enumerate(recent)]
             while convo and convo[0]["role"] != "user":
                 convo.pop(0)
             if os.environ.get("NOUS_FAKE"):
-                reply = fake_chat(convo[-1]["content"])
+                last = convo[-1]["content"]
+                last = last if isinstance(last, str) else " ".join(b.get("text", "[" + b["type"] + "]") for b in last)
+                reply = fake_chat(last)
+                for i in range(0, len(reply), 12):
+                    if self.chat_stop.is_set():
+                        break
+                    push(reply[: i + 12])
+                    time.sleep(0.06)
+                if self.chat_stop.is_set():
+                    reply = self.chat_partial
                 cost, tok = 0.01, {"in": 200, "out": 100, "cr": 0, "cw": 0}
-                time.sleep(0.6)
             else:
                 import anthropic
                 import agent
@@ -1051,10 +1165,22 @@ class App:
                     self.refresh_account()
                 who = (self.prefs.get("callme") or (self.prefs.get("name") or "").split(" ")[0]).strip()
                 sysm = CHAT_SYSTEM + (f"\nThe person's name is {who}." if who else "") + persona.prompt(self.prefs.get("persona"), "chat")
-                resp = client.messages.create(model=model, max_tokens=12000, system=sysm, messages=convo)
-                reply = "".join(getattr(b, "text", "") for b in resp.content if getattr(b, "type", "") == "text").strip()
-                cost = agent.estimate_cost(model, getattr(resp, "usage", None))
-                tok = agent.usage_tokens(getattr(resp, "usage", None))
+                text, usage = "", None
+                with client.messages.stream(model=model, max_tokens=12000, system=sysm, messages=convo) as stream:
+                    for piece in stream.text_stream:
+                        text += piece
+                        push(text)
+                        if self.chat_stop.is_set():
+                            break
+                    if not self.chat_stop.is_set():
+                        usage = getattr(stream.get_final_message(), "usage", None)
+                reply = text.strip()
+                if usage is None:  # stopped early: the exact count is not known, so estimate from the length
+                    from types import SimpleNamespace
+                    est_in = sum(len(m["content"]) if isinstance(m["content"], str) else 2000 for m in convo) // 3
+                    usage = SimpleNamespace(input_tokens=est_in, output_tokens=len(text) // 3, cache_read_input_tokens=0, cache_creation_input_tokens=0)
+                cost = agent.estimate_cost(model, usage)
+                tok = agent.usage_tokens(usage)
                 if not reply:
                     reply = "I could not come up with a reply. Try asking again."
         except Exception as e:
@@ -1071,7 +1197,7 @@ class App:
                     c["msgs"].append(msg)
                     c["time"] = time.time()
                     self._save_chats()
-                self.chat_busy, self.chat_error = "", err
+                self.chat_busy, self.chat_error, self.chat_partial = "", err, ""
                 self.chat_rev += 1
             if cost or tok:
                 self.add_usage(cost, tok, "chat")
@@ -1348,6 +1474,21 @@ def make_handler(app, port):
                 return self._send(404, {"error": "not found"})
             self._send(404, {"error": "not found"})
 
+        def _chat_attach(self):
+            """Takes one file to send with a chat message. The file arrives as the raw request, its name and type in headers."""
+            if app.locked:
+                return self._send(403, {"error": "locked"})
+            try:
+                n = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                n = 0
+            if n <= 0 or n > 9_000_000:
+                return self._send(200, {"ok": False, "error": "That file is empty or too large."})
+            data = self.rfile.read(n)
+            from urllib.parse import unquote
+            r = app.att_save(unquote(self.headers.get("X-File-Name", "file")), (self.headers.get("X-File-Type") or "").split(";")[0].strip().lower(), data)
+            self._send(200, {"ok": True, **r} if isinstance(r, dict) else {"ok": False, "error": r})
+
         def _import_upload(self):
             """Takes a chat export file (can be large, so it streams to a temp file, not through JSON)."""
             if app.locked:
@@ -1383,6 +1524,8 @@ def make_handler(app, port):
                 return self._send(403, {"error": "forbidden"})
             if urlparse(self.path).path == "/api/import_upload":
                 return self._import_upload()
+            if urlparse(self.path).path == "/api/chat_attach":
+                return self._chat_attach()
             try:
                 n = int(self.headers.get("Content-Length", "0"))
                 body = json.loads(self.rfile.read(n) or b"{}") if n <= 200_000 else {}
@@ -1520,8 +1663,11 @@ def route(app, path, b):
             return 200, {"ok": False, "error": f"You reached your ${daily} daily limit. Change it in Settings, Usage."}
         if HOSTED and app.account and not os.environ.get("NOUS_FAKE") and float(app.account.get("balance_usd", 0)) < 0.05:
             return 200, {"ok": False, "error": "You are out of credits. Add credits in Settings, Usage, then try again."}
-        cid, err = app.chat_send(str(b.get("id", "")), b.get("text", ""))
+        cid, err = app.chat_send(str(b.get("id", "")), b.get("text", ""), b.get("atts"))
         return 200, ({"ok": True, "id": cid} if cid else {"ok": False, "error": err})
+    if path == "/api/chat_stop":
+        app.chat_stop.set()
+        return 200, {"ok": True}
     if path == "/api/chat_delete":
         return 200, {"ok": bool(app.chat_delete(str(b.get("id", ""))))}
     if path == "/api/chat_meta":

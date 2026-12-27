@@ -1,3 +1,4 @@
+import base64
 """Tests for the Nous desktop app (no key, no screen, no cost). Run:  python selftest_app.py"""
 import json
 import os
@@ -312,6 +313,57 @@ try:
         if not api("/api/state")["chat"]["busy"]:
             break
         time.sleep(0.25)
+    # ---- attachments and streaming
+    def attach(name, mime, data):
+        req = urllib.request.Request(base + "/api/chat_attach", data=data, headers={"X-Nous-Token": tok, "X-File-Name": urllib.parse.quote(name), "X-File-Type": mime, "Content-Type": "application/octet-stream"})
+        return json.load(urllib.request.urlopen(req))
+    import urllib.parse
+    PNGB = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==")
+    a_img = attach("photo.png", "image/png", PNGB)
+    chk("a photo uploads and gets an id", a_img["ok"] and a_img["kind"] == "image" and len(a_img["id"]) == 16)
+    a_txt = attach("notes.txt", "text/plain", "line one\nline two".encode())
+    chk("a text file uploads", a_txt["ok"] and a_txt["kind"] == "text")
+    a_pdf = attach("paper.pdf", "application/pdf", b"%PDF-1.4 test")
+    chk("a PDF uploads", a_pdf["ok"] and a_pdf["kind"] == "pdf")
+    chk("an unsupported file type is refused", not attach("program.exe", "application/octet-stream", b"MZ\x90")["ok"])
+    chk("a fake photo is refused", not attach("fake.png", "image/png", b"not an image at all")["ok"])
+    chk("a binary file pretending to be text is refused", not attach("x.txt", "text/plain", b"abc\x00def")["ok"])
+    big = attach("big.txt", "text/plain", b"a" * 400_000)
+    chk("a text file over 300 KB is refused with a clear message", not big["ok"] and "too large" in big["error"])
+    chk("path tricks in a file name are flattened", attach("../../evil.txt", "text/plain", b"hi")["name"] == "evil.txt")
+    r = api("/api/chat_send", {"id": "", "text": "what is in these", "atts": [dict(a_img, thumb="data:image/jpeg;base64,AAAA"), a_txt, {"id": "0" * 16, "name": "ghost"}]})
+    acid = r["id"]
+    chk("chat send accepts attachments", r["ok"])
+    saw_partial = False
+    for _ in range(80):
+        cc = json.load(urllib.request.urlopen(urllib.request.Request(base + "/api/chat?id=" + acid, headers={"X-Nous-Token": tok})))
+        if cc.get("partial"):
+            saw_partial = True
+        if not api("/api/state")["chat"]["busy"]:
+            break
+        time.sleep(0.05)
+    chk("the reply shows up in pieces while it is being written", saw_partial)
+    cc = json.load(urllib.request.urlopen(urllib.request.Request(base + "/api/chat?id=" + acid, headers={"X-Nous-Token": tok})))
+    um = cc["msgs"][0]
+    chk("the message keeps its files (an unknown id is dropped)", [a["name"] for a in um["atts"]] == ["photo.png", "notes.txt"] and um["atts"][0]["thumb"].startswith("data:image/jpeg"))
+    chk("the reply knows about the attachment", "attached" in cc["msgs"][1]["content"] and cc["partial"] == "")
+    r = api("/api/chat_send", {"id": "", "text": "", "atts": [a_txt]}); chk("a file with no words is allowed", r["ok"])
+    for _ in range(60):
+        if not api("/api/state")["chat"]["busy"]:
+            break
+        time.sleep(0.1)
+    r = api("/api/chat_send", {"id": "", "text": "make a logo please"}); scid = r["id"]
+    time.sleep(0.5); api("/api/chat_stop", {})
+    for _ in range(60):
+        if not api("/api/state")["chat"]["busy"]:
+            break
+        time.sleep(0.1)
+    sc = json.load(urllib.request.urlopen(urllib.request.Request(base + "/api/chat?id=" + scid, headers={"X-Nous-Token": tok})))
+    chk("stop ends a reply early and keeps what was written", len(sc["msgs"]) == 2 and 0 < len(sc["msgs"][1]["content"]) and "black and white" not in sc["msgs"][1]["content"])
+    aid_path = os.path.join(env["NOUS_DATA"], "att", a_img["id"])
+    chk("uploaded files are kept on this computer", os.path.exists(aid_path))
+    api("/api/chat_delete", {"id": acid})
+    chk("deleting a chat deletes its files", not os.path.exists(aid_path))
     c = json.load(urllib.request.urlopen(urllib.request.Request(base + "/api/chat?id=" + cid, headers={"X-Nous-Token": tok})))
     chk("chat reply saved with an svg block", len(c["msgs"]) == 2 and c["msgs"][1]["role"] == "assistant" and "```svg" in c["msgs"][1]["content"])
     st = api("/api/state")

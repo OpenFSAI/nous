@@ -287,6 +287,19 @@ select.inp{text-align:left;width:200px;height:34px}
 .chhead .note{font-size:12.5px}
 .chscroll{flex:1;overflow:auto}
 .chmsgs{width:760px;max-width:100%;margin:0 auto;padding:28px 22px 12px;display:flex;flex-direction:column;gap:22px}
+.attbtn{width:34px;height:34px;border:0;background:transparent;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--muted);flex:none;margin-left:-8px}
+.attbtn:hover{background:var(--hover);color:var(--text)}
+.chfiles{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}.chfiles:empty{display:none}
+.fchip{display:flex;align-items:center;gap:8px;border:1px solid var(--border);background:var(--card);border-radius:12px;padding:5px 6px 5px 6px;font-size:13px;max-width:240px}
+.fchip img{width:34px;height:34px;object-fit:cover;border-radius:7px}
+.fchip .fi{width:34px;height:34px;border-radius:7px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--muted)}
+.fchip span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:140px}
+.fchip button{border:0;background:none;color:var(--muted);width:24px;height:24px;border-radius:6px;font-size:16px}
+.fchip button:hover{background:var(--hover)}
+.chbar.drop{outline:2px dashed #2563eb;outline-offset:3px}
+.cmsg.user .ufiles{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.cmsg.user .ufiles img{max-width:200px;max-height:160px;border-radius:10px}
+.cmsg.user .ufiles .fchip{background:var(--bg)}
 .cmsg.user{align-self:flex-end;max-width:560px;background:var(--soft);border-radius:20px;padding:11px 17px;line-height:1.5;white-space:pre-wrap;word-wrap:break-word}
 .cmsg.bot{display:flex;gap:12px;align-items:flex-start}
 .cmsg.bot .av2{flex-shrink:0;width:30px}
@@ -546,6 +559,7 @@ function bindSetup() {
 
 /* ---------- home ---------- */
 const ICON_MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+const ICON_CLIP = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.5 8.5a5.5 5.5 0 01-7.8-7.8l8.5-8.5a3.7 3.7 0 015.2 5.2l-8.5 8.5a1.8 1.8 0 01-2.6-2.6l7.8-7.8"/></svg>';
 const ICON_SEND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
 const ICON_STOP = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
 
@@ -584,7 +598,7 @@ function homeHtml() {
     <div id="chatView">
       <div class="chmain"><div class="chhead"><span id="chHeadLogo"></span><b id="chTitle">Nous Chat</b><span class="sp"></span><button class="btn small" id="chNew" type="button">+ New chat</button></div>
         <div class="chscroll" id="chScroll"><div class="chmsgs" id="chMsgs"></div></div>
-        <div class="chdock"><div style="width:760px;max-width:100%"><div class="cerr" id="chErr"></div><div class="chbar"><textarea id="chIn" rows="1" placeholder="Ask Nous Chat, or ask it to build a website or a logo" aria-label="Message"></textarea><div class="effort cheffort"><button type="button" id="chModelBtn" aria-label="Effort"><span style="color:var(--muted);font-weight:500">Effort</span> <span id="chModel">Medium</span>${CHEV}</button></div><button class="rbtn dark" id="chSend" aria-label="Send">${ICON_SEND}</button></div></div></div></div></div>
+        <div class="chdock"><div style="width:760px;max-width:100%"><div class="cerr" id="chErr"></div><div class="chfiles" id="chFiles"></div><div class="chbar" id="chBar"><button type="button" class="attbtn" id="chAttach" aria-label="Attach a photo or file" title="Attach a photo, PDF or text file">${ICON_CLIP}</button><input type="file" id="chFile" multiple hidden accept="image/*,.pdf,.txt,.md,.csv,.json,.html,.css,.js,.ts,.py,.java,.c,.cpp,.cs,.go,.rs,.rb,.php,.sh,.sql,.xml,.yaml,.yml,.log"><textarea id="chIn" rows="1" placeholder="Ask Nous Chat, or ask it to build a website or a logo" aria-label="Message"></textarea><div class="effort cheffort"><button type="button" id="chModelBtn" aria-label="Effort"><span style="color:var(--muted);font-weight:500">Effort</span> <span id="chModel">Medium</span>${CHEV}</button></div><button class="rbtn dark" id="chSend" aria-label="Send">${ICON_SEND}</button></div></div></div></div></div>
   </main></div>`;
 }
 function bindHome() {
@@ -1331,7 +1345,7 @@ function renderChat(force) {
   const ch = S.chat || {}, busy = ch.busy === chatId, msgs = (chatData && chatData.msgs) || [];
   const err = chatErr || (!busy && ch.error && chatData ? ch.error : '');
   const list = S.chats || [], mode = S.prefs.chatmodel || 'Standard';
-  const key = JSON.stringify([chatId, msgs.length, msgs.length ? msgs[msgs.length - 1].content.length : 0, busy, err, mode, list.map((c) => c.id + c.title)]);
+  const key = JSON.stringify([chatId, msgs.length, msgs.length ? msgs[msgs.length - 1].content.length : 0, busy, busy && chatData ? (chatData.partial || '').length : 0, err, mode, list.map((c) => c.id + c.title)]);
   if (!force && key === chatKey) return; chatKey = key;
   $('chTitle').textContent = (chatData && chatData.title) || 'New chat';
   $('chModel').textContent = chEffortName(mode); $('chHeadLogo').innerHTML = robotSvg(30, busy);
@@ -1340,23 +1354,68 @@ function renderChat(force) {
   if (!msgs.length && !busy) {
     box.innerHTML = `<div class="chstart">${robotSvg(64)}<h2>Nous Chat</h2><p>Chat about anything. Ask it to build a website or design a logo.</p><div class="starters">${STARTERS.map((s) => `<button type="button" data-start="${esc(s)}">${esc(s)}</button>`).join('')}</div><p class="swi">Switching from ChatGPT or Claude? <button type="button" class="linkbtn" data-goimp="1">Bring your chats with you</button></p></div>`;
   } else {
-    box.innerHTML = msgs.map((m) => m.role === 'user' ? `<div class="cmsg user">${esc(m.content)}</div>`
+    const uf = (m) => (m.atts && m.atts.length ? `<div class="ufiles">${m.atts.map((a) => a.thumb ? `<img alt="${esc(a.name)}" src="${a.thumb}">` : `<div class="fchip"><div class="fi">${a.kind === 'pdf' ? 'PDF' : 'TXT'}</div><span class="n">${esc(a.name)}</span></div>`).join('')}</div>` : '');
+    const part = busy && chatData ? (chatData.partial || '') : '';
+    box.innerHTML = msgs.map((m) => m.role === 'user' ? `<div class="cmsg user">${uf(m)}${esc(m.content)}</div>`
       : `<div class="cmsg bot"><div class="av2">${robotSvg(30)}</div><div class="txt">${mdAll(m.content, m.sites)}</div></div>`).join('')
-      + (busy ? `<div class="cmsg bot"><div class="av2">${robotSvg(30, true)}</div><div class="txt"><span class="status dots">Thinking</span></div></div>` : '');
+      + (busy ? `<div class="cmsg bot"><div class="av2">${robotSvg(30, true)}</div><div class="txt">${part ? mdAll(part) : '<span class="status dots">Thinking</span>'}</div></div>` : '');
   }
-  $('chErr').textContent = err; $('chSend').disabled = busy;
+  $('chErr').textContent = err; $('chSend').disabled = false; $('chSend').innerHTML = busy ? ICON_STOP : ICON_SEND; $('chSend').setAttribute('aria-label', busy ? 'Stop' : 'Send');
   if (near || force || busy) sc.scrollTop = sc.scrollHeight;
 }
+let pendingFiles = [];  // { id, name, kind, mime, thumb }
+let uploading = 0;
+const MAXFILES = 5;
+function paintFiles() {
+  const box = $('chFiles'); if (!box) return;
+  box.innerHTML = pendingFiles.map((f, i) => `<div class="fchip">${f.thumb ? `<img alt="" src="${f.thumb}">` : `<div class="fi">${f.kind === 'pdf' ? 'PDF' : 'TXT'}</div>`}<span class="n">${esc(f.name)}</span><button type="button" data-rmf="${i}" aria-label="Remove ${esc(f.name)}">&times;</button></div>`).join('') + (uploading ? '<div class="fchip"><span class="n">Adding a file...</span></div>' : '');
+}
+function readBlob(blob) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); }); }
+function loadImg(url) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; }); }
+async function shrinkImage(file, max, q) {
+  const img = await loadImg(await readBlob(file));
+  const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+  return new Promise((res) => c.toBlob(res, 'image/jpeg', q));
+}
+async function addFiles(list) {
+  for (const file of Array.from(list)) {
+    if (pendingFiles.length + uploading >= MAXFILES) { toast('You can attach up to ' + MAXFILES + ' files at a time.'); break; }
+    uploading++; paintFiles();
+    try {
+      let blob = file, mime = file.type || '', name = file.name || 'pasted-image.png', thumb = '';
+      if (mime.startsWith('image/')) {
+        blob = await shrinkImage(file, 1568, 0.85); mime = 'image/jpeg'; name = name.replace(/\.[^.]+$/, '') + '.jpg';
+        const t = await shrinkImage(file, 96, 0.7); thumb = await readBlob(t);
+      }
+      const r = await fetch('/api/chat_attach', { method: 'POST', headers: { 'X-Nous-Token': TOKEN, 'X-File-Name': encodeURIComponent(name), 'X-File-Type': mime, 'Content-Type': 'application/octet-stream' }, body: blob });
+      const j = await r.json();
+      if (j.ok) pendingFiles.push({ id: j.id, name: j.name, kind: j.kind, mime: j.mime, thumb }); else toast(j.error || 'Could not add that file.');
+    } catch (e) { toast('Could not add ' + (file.name || 'that file') + '.'); }
+    uploading--; paintFiles();
+  }
+}
 async function sendChat(text) {
-  const inp = $('chIn'); text = (text || inp.value).trim(); if (!text) return;
+  const inp = $('chIn'); text = (text || inp.value).trim(); if (!text && !pendingFiles.length) return;
   if ((S.chat || {}).busy) return toast('Nous Chat is still answering.');
-  const r = await api('/api/chat_send', { id: chatId, text });
+  if (uploading) return toast('One moment, a file is still being added.');
+  const r = await api('/api/chat_send', { id: chatId, text, atts: pendingFiles });
   if (!r.ok) { chatErr = r.error || 'Could not send that.'; renderChat(true); return; }
-  chatErr = ''; chatId = r.id; inp.value = ''; inp.style.height = 'auto';
+  chatErr = ''; chatId = r.id; inp.value = ''; inp.style.height = 'auto'; pendingFiles = []; paintFiles();
   S = await api('/api/state'); chatRev = (S.chat || {}).rev; await loadChat();
 }
 function bindChat() {
-  $('chSend').onclick = () => sendChat();
+  $('chSend').onclick = () => { if ((S.chat || {}).busy === chatId) api('/api/chat_stop', {}); else sendChat(); };
+  $('chAttach').onclick = () => $('chFile').click();
+  $('chFile').onchange = (e) => { addFiles(e.target.files); e.target.value = ''; };
+  $('chFiles').onclick = (e) => { const b = e.target.closest('[data-rmf]'); if (b) { pendingFiles.splice(+b.dataset.rmf, 1); paintFiles(); } };
+  const bar = $('chBar');
+  ['dragenter', 'dragover'].forEach((ev) => bar.parentElement.addEventListener(ev, (e) => { if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) { e.preventDefault(); bar.classList.add('drop'); } }));
+  ['dragleave', 'drop'].forEach((ev) => bar.parentElement.addEventListener(ev, () => bar.classList.remove('drop')));
+  bar.parentElement.addEventListener('drop', (e) => { if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); addFiles(e.dataTransfer.files); } });
+  $('chIn').addEventListener('paste', (e) => { const fs = Array.from((e.clipboardData && e.clipboardData.files) || []); if (fs.length) { e.preventDefault(); addFiles(fs); } });
+  paintFiles();
   $('chNew').onclick = () => openChat(null);
   const inp = $('chIn');
   inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); } });
