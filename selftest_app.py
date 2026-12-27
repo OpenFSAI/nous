@@ -392,6 +392,12 @@ try:
     chk("delete tab route answers", api("/api/delete_thread", {"thread": "zzzzzz1"})["ok"] is False)
     chk("key can be disconnected", api("/api/disconnect", {})["ok"] is True and api("/api/state")["connected"] is False)
 finally:
+    if srv.poll() is not None or not url:
+        print("--- the app's own output (it was not running) ---")
+        try:
+            print(srv.stdout.read()[-3000:])
+        except Exception:
+            pass
     srv.terminate()
 
 print(f"\n{passed} passed, {failed} failed")
