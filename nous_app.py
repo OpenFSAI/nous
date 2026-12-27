@@ -520,7 +520,7 @@ def fake_run(text, log, stop, ask_user):
         if not ok:
             log.event("model_text", text="Understood. I did not send it.")
             return "done"
-    for _ in range(8):
+    for _ in range(60 if "long" in text.lower() else 8):  # a "long" task lasts 15 s so a slow computer can still stop it
         if stop.is_set():
             log.event("stopped", where="fake")
             return "stopped"
