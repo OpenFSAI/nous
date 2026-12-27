@@ -1781,6 +1781,8 @@ def main():
     sock.bind(("127.0.0.1", int(os.environ.get("NOUS_PORT", "0"))))
     port = sock.getsockname()[1]
     sock.close()
+    ThreadingHTTPServer.request_queue_size = 128  # the default of 5 makes Windows drop connections when the window polls quickly
+    ThreadingHTTPServer.daemon_threads = True
     server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(app, port))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{port}/?t={app.token}"
