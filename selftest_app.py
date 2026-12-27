@@ -3,6 +3,7 @@ import base64
 import json
 import os
 import subprocess
+import threading
 import sys
 import tempfile
 import time
@@ -164,6 +165,15 @@ while time.time() - t0 < 90:
     if line.startswith("http://"):
         url = line.strip()
         break
+import collections
+srv_tail = collections.deque(maxlen=150)
+def _drain():  # keep reading the app's output so its pipe never fills, and keep the end of it for failures
+    try:
+        for ln in srv.stdout:
+            srv_tail.append(ln.rstrip())
+    except Exception:
+        pass
+threading.Thread(target=_drain, daemon=True).start()
 try:
     chk("app starts and prints its local address", bool(url))
     base, tok = url.split("/?t=")
@@ -173,10 +183,17 @@ try:
         if host:
             h["Host"] = host
         req = urllib.request.Request(base + path, data=None if body is None else json.dumps(body).encode(), headers=h)
-        try:
-            return json.load(urllib.request.urlopen(req))
-        except urllib.error.HTTPError as e:
-            return {"http": e.code}
+        for attempt in range(6):
+            try:
+                return json.load(urllib.request.urlopen(req))
+            except urllib.error.HTTPError as e:
+                return {"http": e.code}
+            except (ConnectionError, urllib.error.URLError) as e:
+                # a read that was dropped on the way is safe to ask again; anything that changes state is not
+                if body is not None or attempt == 5:
+                    raise
+                print("  (retrying a dropped read: " + path + " " + type(e).__name__ + ")")
+                time.sleep(0.3)
 
     chk("wrong token is refused", api("/api/state", token="nope").get("http") == 403)
     chk("wrong host name is refused", api("/api/state", host="evil.example").get("http") == 403)
@@ -457,12 +474,10 @@ try:
     chk("delete tab route answers", api("/api/delete_thread", {"thread": "zzzzzz1"})["ok"] is False)
     chk("key can be disconnected", until_ok("/api/disconnect").get("ok") is True and api("/api/state")["connected"] is False)
 finally:
-    if srv.poll() is not None or not url:
-        print("--- the app's own output (it was not running) ---")
-        try:
-            print(srv.stdout.read()[-3000:])
-        except Exception:
-            pass
+    if srv.poll() is not None or not url or sys.exc_info()[0] is not None:
+        print("--- the app's own output (last lines) ---")
+        time.sleep(0.5)
+        print("\n".join(srv_tail)[-6000:])
     srv.terminate()
 
 print(f"\n{passed} passed, {failed} failed")
