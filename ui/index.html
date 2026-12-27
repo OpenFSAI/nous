@@ -832,7 +832,7 @@ function panel() {
     case 'Permissions': return `<div id="permrows">${permRows()}</div>`;
     case 'Usage': return [
       ...(S.hosted ? [row('Tokens left', 'An estimate. Credits do not expire, and Standard and Best use them faster.', `<div class="info"><b style="color:var(--text);font-size:16px">${leftLabel()}</b></div>`),
-        row('Add credits', 'Opens a secure payment page in your browser.', `<div style="display:flex;gap:8px">${[5, 10, 25].map((n) => `<button class="btn small" data-buy="p${n}">$${n}</button>`).join('')}</div>`)] : []),
+        row('Add credits', 'Opens a secure payment page in your browser. You get 90% of what you pay as credits ($5 gets you $4.50). The 10% is our service fee.', `<div style="display:flex;gap:8px">${[5, 10, 25].map((n) => `<button class="btn small" data-buy="p${n}">$${n}</button>`).join('')}</div>`)] : []),
       row('Tokens used today', 'Nous 1.1 tasks and Nous Chat together.' + (S.hosted ? '' : ' Your Anthropic account has the exact cost.'), `<div class="info"><b style="color:var(--text);font-size:16px">${fmtTok(((S.usage || {}).today || {}).tokens)}</b></div>`),
       row('Stop a task if it costs more than', 'A safety limit for each task.', seg('limit', [['$0.10', 0.1], ['$0.25', 0.25], ['$1', 1], ['$3', 3], ['$5', 5], ['$10', 10]], p.limit)),
       row('Daily spending limit', 'Nous will not start a new task once you reach it.', seg('daily', [['$5', 5], ['$10', 10], ['$25', 25], ['No limit', null]], p.daily)),
@@ -1160,7 +1160,7 @@ function toggleUpop() {
 }
 function paintUpop() {
   const m = document.getElementById('upop'); if (!m) return;
-  const html = usageBody() + (S.hosted ? `<div class="ubody"><h4>Add credits</h4><div class="buy">${[5, 10, 25].map((n) => `<button class="btn dark" data-buy="p${n}">$${n}</button>`).join('')}</div></div>` : '') + `<button class="btn full" id="upFull">Full details</button>`;
+  const html = usageBody() + (S.hosted ? `<div class="ubody"><h4>Add credits</h4><div class="buy">${[5, 10, 25].map((n) => `<button class="btn dark" data-buy="p${n}">$${n}</button>`).join('')}</div><p style="font-size:12px;color:var(--muted);margin:8px 0 0;line-height:1.4">You get 90% of what you pay as credits: $5 gets you $4.50.</p></div>` : '') + `<button class="btn full" id="upFull">Full details</button>`;
   if (m.dataset.k === html) return; m.dataset.k = html; m.innerHTML = html;
   m.querySelectorAll('[data-buy]').forEach((b) => b.onclick = async () => { const r = await api('/api/buy', { pack: b.dataset.buy }); toast(r.ok ? 'Finish paying in your browser. Credits appear here after.' : r.error); });
   $('upFull').onclick = () => { closeUpop(); openSettings('Usage'); };
