@@ -421,7 +421,7 @@ function go(next) {
   const root = $('root');
   if (next === 'lock') root.innerHTML = lockHtml();
   else if (next === 'terms') { root.innerHTML = termsHtml(); bindTerms(); }
-  else if (next === 'connect') root.innerHTML = connectHtml();
+  else if (next === 'connect') { root.innerHTML = connectHtml(); if (S && S.hosted) loadRefBox(); }
   else if (next === 'setup') { root.innerHTML = setupHtml(); bindSetup(); }
   else if (next === 'home') { root.innerHTML = homeHtml(); bindHome(); greeting = newGreeting(); }
   applyLook();
@@ -479,11 +479,18 @@ function authHtml() {
   <input id="em" class="field" type="email" autocomplete="username" spellcheck="false" placeholder="Email">
   <div style="position:relative"><input id="pw" class="field" type="password" style="padding-right:48px" autocomplete="${su ? 'new-password' : 'current-password'}" placeholder="Password">
   <button type="button" id="eye" aria-label="Show password" title="Show password" style="position:absolute;right:4px;top:4px;width:40px;height:40px;border:0;background:none;cursor:pointer;color:var(--muted,#888);display:flex;align-items:center;justify-content:center"><svg id="eyeIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
-  ${su ? `<div id="rules" style="font-size:13px;line-height:1.6;color:var(--muted,#888)">${rulesHtml('')}</div>` : ''}
+  ${su ? `<div id="rules" style="font-size:13px;line-height:1.6;color:var(--muted,#888)">${rulesHtml('')}</div><div id="refBox"></div>` : ''}
   <div id="e" class="err"></div>
   <button class="btn dark" id="go" style="width:100%;border-radius:10px;height:48px">${su ? 'Create account' : 'Log in'}</button>
   <button class="btn" id="swap" style="width:100%;border-radius:10px;height:44px">${su ? 'I already have an account' : 'Create a new account'}</button>
   </div></div></div>`;
+}
+let REFPUB = null;
+async function loadRefBox() {
+  const box = $('refBox'); if (!box) return;
+  if (!REFPUB) { const r = await api('/api/ref_public', {}); REFPUB = (r && r.referral) || { on: false }; }
+  const R = REFPUB, b2 = $('refBox'); if (!b2 || !R.on) return;
+  b2.innerHTML = `<input id="refCode" class="field" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Friend's referral code (optional)"><p style="font-size:12.5px;line-height:1.5;color:var(--muted,#888);margin:6px 0 0">Sign up with a friend's code and use $${Number(R.min_use_usd).toFixed(2)} of credits, and you each get $${Number(R.bonus_usd).toFixed(2)} in credits. A person can earn this for up to ${R.max} friends. We can change or end this, and remove credits from accounts that abuse it.</p>`;
 }
 const PW_RULES = [['8 or more characters', (p) => p.length >= 8], ['An uppercase letter', (p) => /[A-Z]/.test(p)], ['A lowercase letter', (p) => /[a-z]/.test(p)], ['A special character, like ! or #', (p) => /[^A-Za-z0-9\s]/.test(p)]];
 function pwOk(p) { return PW_RULES.every(([, f]) => f(p)); }
@@ -493,7 +500,8 @@ async function doAuth() {
   $('e').textContent = '';
   if (authMode === 'signup' && !pwOk($('pw').value)) { $('e').textContent = 'Your password needs every item in the list below it.'; return; }
   $('go').disabled = true;
-  const r = await api('/api/auth', { mode: authMode, email: $('em').value.trim(), password: $('pw').value });
+  const rf = $('refCode');
+  const r = await api('/api/auth', { mode: authMode, email: $('em').value.trim(), password: $('pw').value, ref: authMode === 'signup' && rf ? rf.value.trim() : '' });
   $('go').disabled = false;
   if (r.ok) { S = await api('/api/state'); route(); } else $('e').textContent = r.error || 'That did not work.';
 }
@@ -811,6 +819,11 @@ function tog(id, on) { return `<button type="button" role="switch" aria-checked=
 function row(label, desc, control) {
   return `<div class="grow-row"><div class="l"><b>${label}</b>${desc ? `<span>${desc}</span>` : ''}</div>${control}</div>`;
 }
+function inviteRow() {
+  const R = S.account && S.account.referral;
+  if (!S.hosted || !R || !R.on) return [];
+  return [row('Invite a friend', `Share your link. When a friend signs up with it and uses $${Number(R.min_use_usd).toFixed(2)} of credits, you each get $${Number(R.bonus_usd).toFixed(2)} in credits. You can earn this for up to ${R.max} friends${R.rewarded ? ` (${R.rewarded} so far)` : ''}. Your code: <b>${esc(R.code)}</b>. We can change or end this, and remove credits from accounts that abuse it.`, `<button class="btn small" id="invCopy">Copy link</button>`)];
+}
 function panel() {
   const p = S.prefs;
   switch (tab) {
@@ -846,6 +859,7 @@ function panel() {
     case 'Permissions': return `<div id="permrows">${permRows()}</div>`;
     case 'Usage': return [
       ...(S.hosted ? [row('Tokens left', 'An estimate. Credits do not expire, and Standard and Best use them faster.', `<div class="info"><b style="color:var(--text);font-size:16px">${leftLabel()}</b></div>`),
+        ...inviteRow(),
         row('Add credits', 'Opens a secure payment page in your browser. You get 90% of what you pay as credits ($5 gets you $4.50). The 10% is our service fee.', `<div style="display:flex;gap:8px">${[5, 10, 25].map((n) => `<button class="btn small" data-buy="p${n}">$${n}</button>`).join('')}</div>`)] : []),
       row('Tokens used today', 'Nous 1.1 tasks and Nous Chat together.' + (S.hosted ? '' : ' Your Anthropic account has the exact cost.'), `<div class="info"><b style="color:var(--text);font-size:16px">${fmtTok(((S.usage || {}).today || {}).tokens)}</b></div>`),
       row('Stop a task if it costs more than', 'A safety limit for each task.', seg('limit', [['$0.10', 0.1], ['$0.25', 0.25], ['$1', 1], ['$3', 3], ['$5', 5], ['$10', 10]], p.limit)),
@@ -903,6 +917,7 @@ function renderPanel() {
     const r = await api('/api/disconnect', {}); if (!r.ok) return toast(r.error); S = await api('/api/state'); route(); }));
   on('bill', () => api('/api/open_url', { which: 'billing' }));
   body.querySelectorAll('[data-buy]').forEach((b) => b.onclick = async () => { const r = await api('/api/buy', { pack: b.dataset.buy }); if (!r.ok) toast(r.error); else toast('Finish paying in your browser. Credits appear here after.'); });
+  on('invCopy', async () => { const R = S.account && S.account.referral; if (!R) return; try { await navigator.clipboard.writeText(R.link); toast('Link copied'); } catch (e) { toast('Could not copy. Your code is ' + R.code); } });
   on('upd', () => api('/api/open_url', { which: 'update' }));
   on('lt', () => showLegal('terms'));
   on('lp', () => showLegal('privacy'));

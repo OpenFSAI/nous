@@ -1250,7 +1250,8 @@ class App:
         if not HOSTED:
             return
         if os.environ.get("NOUS_FAKE"):
-            self.account = self.account or {"email": "you@example.com", "balance_usd": 4.25}
+            self.account = self.account or {"email": "you@example.com", "balance_usd": 4.25,
+                                            "referral": {"on": True, "code": "FAKE2345", "link": "https://example.com/?ref=FAKE2345", "bonus_usd": 0.5, "min_use_usd": 0.1, "max": 10, "rewarded": 1}}
             return
         tok = self.keys.load()
         if not tok:
@@ -1258,7 +1259,8 @@ class App:
             return
         st, j = server_call("GET", "/api/me", tok)
         if st == 200 and j.get("ok"):
-            self.account = {"email": j["email"], "balance_usd": j["balance_usd"], "packs": j.get("packs", {})}
+            self.account = {"email": j["email"], "balance_usd": j["balance_usd"], "packs": j.get("packs", {}),
+                            "referral": j.get("referral") if isinstance(j.get("referral"), dict) else {"on": False}}
             try:
                 import agent
                 agent.COST_MULT = float(j.get("markup", 1.4))
@@ -1558,7 +1560,11 @@ def route(app, path, b):
             app.keys.save("nous_fake_token")
             app.refresh_account()
             return 200, {"ok": True}
-        st, j = server_call("POST", "/api/" + mode, None, {"email": email, "password": pw})
+        payload = {"email": email, "password": pw}
+        code = "".join(ch for ch in str(b.get("ref", "")).upper() if ch.isalnum())[:12]
+        if mode == "signup" and code:
+            payload["ref"] = code
+        st, j = server_call("POST", "/api/" + mode, None, payload)
         if st == 0:
             return 200, {"ok": False, "error": "Could not reach Nous. Check your internet and try again."}
         if st == 200 and j.get("ok"):
@@ -1566,6 +1572,12 @@ def route(app, path, b):
             app.refresh_account()
             return 200, {"ok": True}
         return 200, {"ok": False, "error": j.get("error") or "That did not work. Try again."}
+    if path == "/api/ref_public" and HOSTED:
+        if os.environ.get("NOUS_FAKE"):
+            return 200, {"ok": True, "referral": {"on": True, "bonus_usd": 0.5, "min_use_usd": 0.1, "max": 10}}
+        st, j = server_call("GET", "/api/public", None, None, timeout=8)
+        ref = j.get("referral") if st == 200 and isinstance(j.get("referral"), dict) else {"on": False}
+        return 200, {"ok": True, "referral": ref}
     if path == "/api/account" and HOSTED:
         app.refresh_account()
         return 200, {"ok": True, "account": app.account}
