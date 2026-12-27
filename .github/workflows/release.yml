@@ -83,12 +83,17 @@ jobs:
           export NOUS_FAKE=1 NOUS_NO_WINDOW=1 NOUS_PORT=47998 NOUS_DATA="$RUNNER_TEMP/nousdata" NOUS_NO_UPDATE_CHECK=1
           dist/Nous.app/Contents/MacOS/Nous > "$RUNNER_TEMP/nous.log" 2>&1 &
           PID=$!
-          sleep 12
-          if ! kill -0 $PID 2>/dev/null; then cat "$RUNNER_TEMP/nous.log"; echo "Nous closed by itself"; exit 1; fi
-          PAGE=$(curl -s http://127.0.0.1:47998/)
-          CODE=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:47998/api/state)
+          PAGE=""
+          for i in $(seq 1 30); do   # the first start of a new Mac app can take a while
+            sleep 3
+            if ! kill -0 $PID 2>/dev/null; then cat "$RUNNER_TEMP/nous.log"; echo "Nous closed by itself"; exit 1; fi
+            PAGE=$(curl -s --max-time 5 http://127.0.0.1:47998/ || true)
+            [ -n "$PAGE" ] && break
+          done
+          CODE=$(curl -s --max-time 5 -o /dev/null -w "%{http_code}" http://127.0.0.1:47998/api/state || true)
           kill $PID || true
-          echo "$PAGE" | grep -q "Nous" || { echo "The app page did not load (ui files missing from the build)"; exit 1; }
+          echo "--- app output ---"; cat "$RUNNER_TEMP/nous.log" | tail -20
+          echo "$PAGE" | grep -q "Nous" || { echo "The app page did not load"; exit 1; }
           [ "$CODE" = "403" ] || { echo "Expected /api/state to answer 403 without the token, got $CODE"; exit 1; }
           echo "Nous.app is up and refuses requests without its token."
       - uses: actions/upload-artifact@v4
