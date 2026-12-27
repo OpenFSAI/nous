@@ -347,6 +347,47 @@ try:
     api("/api/chat_meta", {"id": cid, "archive": False})
     chk("empty chat message refused", api("/api/chat_send", {"id": cid, "text": "   "})["ok"] is False)
     chk("chat can be deleted", api("/api/chat_delete", {"id": cid})["ok"] and not any(x["id"] == cid for x in api("/api/state")["chats"]))
+    # --- usage tokens by product, and chat import
+    us = api("/api/state")["usage"]
+    chk("usage counts tokens for tasks and chats", us["all"]["ttask"] > 0 and us["all"]["tchat"] > 0 and us["daily"][-1]["tokens"] > 0)
+    import io, zipfile as _zf
+    def upload(data, tk=tok):
+        rq = urllib.request.Request(base + "/api/import_upload", data=data, method="POST", headers={"X-Nous-Token": tk})
+        return json.loads(urllib.request.urlopen(rq).read())
+    def mkzip(files):
+        b = io.BytesIO()
+        with _zf.ZipFile(b, "w") as z:
+            for k, v in files.items():
+                z.writestr(k, v)
+        return b.getvalue()
+    gpt = [{"title": "Trip plan", "update_time": 1700000500.0, "conversation_id": "g1", "current_node": "n3", "mapping": {
+        "r": {"id": "r", "message": None, "parent": None},
+        "n1": {"id": "n1", "parent": "r", "message": {"author": {"role": "user"}, "content": {"content_type": "text", "parts": ["Plan a trip"]}, "create_time": 1.0, "recipient": "all"}},
+        "n2": {"id": "n2", "parent": "n1", "message": {"author": {"role": "assistant"}, "content": {"content_type": "code", "text": "x=1"}, "create_time": 2.0, "recipient": "python"}},
+        "n3": {"id": "n3", "parent": "n2", "message": {"author": {"role": "assistant"}, "content": {"content_type": "text", "parts": ["Go to Rome."]}, "create_time": 3.0, "recipient": "all"}}}}]
+    cl = [{"uuid": "c1", "name": "Essay", "updated_at": "2026-12-01T10:05:00Z", "chat_messages": [
+        {"sender": "human", "text": "Fix my intro", "created_at": "2026-12-01T10:00:00Z", "attachments": [{"file_name": "a.docx", "extracted_content": "SECRETBODY"}]},
+        {"sender": "assistant", "text": "", "content": [{"type": "text", "text": "Tighter intro."}], "created_at": "2026-12-01T10:01:00Z"}]}]
+    r1 = upload(mkzip({"conversations.json": json.dumps(gpt), "user.json": json.dumps({"email": "a@b.c"})}))
+    chk("ChatGPT export imports into a project", r1["ok"] and r1["added"] == 1 and r1["source"] == "ChatGPT" and r1["project"] == "Imported from ChatGPT")
+    r2 = upload(mkzip({"conversations.json": json.dumps(cl), "users.json": json.dumps([{"full_name": "Zed Tester", "email_address": "z@z.z"}])}))
+    chk("Claude export imports and sets the name", r2["ok"] and r2["added"] == 1 and r2["source"] == "Claude" and api("/api/state")["prefs"].get("callme") == "Zed")
+    chk("importing twice adds nothing", upload(mkzip({"conversations.json": json.dumps(cl)}))["added"] == 0)
+    st2 = api("/api/state")
+    ig = next(x for x in st2["chats"] if x["title"] == "Trip plan")
+    chk("imported chat is in its project", ig["proj"] in [q["id"] for q in st2["projects"]])
+    got = urllib.request.urlopen(urllib.request.Request(base + "/api/chat?id=" + ig["id"], headers={"X-Nous-Token": tok}))
+    msgs = json.loads(got.read())["msgs"]
+    chk("tool calls are left out of imported chats", [m["role"] for m in msgs] == ["user", "assistant"] and msgs[1]["content"] == "Go to Rome.")
+    cg = next(x for x in api("/api/state")["chats"] if x["title"] == "Essay")
+    cm = json.loads(urllib.request.urlopen(urllib.request.Request(base + "/api/chat?id=" + cg["id"], headers={"X-Nous-Token": tok})).read())["msgs"]
+    chk("attachment text is never imported", "SECRETBODY" not in json.dumps(cm) and "(attached: a.docx)" in cm[0]["content"])
+    chk("bad export is refused politely", upload(b'{"x": 1}')["ok"] is False and upload(b"not a zip")["ok"] is False)
+    try:
+        upload(b"{}", tk="wrong")
+        chk("import needs the app token", False)
+    except Exception:
+        chk("import needs the app token", True)
     chk("history can be cleared", api("/api/clear_history", {})["ok"] is True and api("/api/state")["history"] == [])
     chk("delete tab route answers", api("/api/delete_thread", {"thread": "zzzzzz1"})["ok"] is False)
     chk("key can be disconnected", api("/api/disconnect", {})["ok"] is True and api("/api/state")["connected"] is False)

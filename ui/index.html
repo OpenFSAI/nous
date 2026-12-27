@@ -61,7 +61,7 @@ input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px soli
 .card h3{margin:0;font-size:15px}
 .card p{margin:0;font-size:14px;color:var(--muted);line-height:1.45}
 .row-btns{display:flex;gap:10px}
-.btn{height:40px;padding:0 22px;border-radius:20px;border:1px solid var(--border);background:var(--card);font-size:14px;font-weight:500}
+.btn{white-space:nowrap;height:40px;padding:0 22px;border-radius:20px;border:1px solid var(--border);background:var(--card);font-size:14px;font-weight:500}
 .btn.dark{background:var(--btn);color:var(--btntext);border-color:var(--btn)}
 .btn.small{height:34px;padding:0 16px;border-radius:8px;font-size:13px}
 .btn.danger{color:var(--bad);border-color:var(--bad)}
@@ -193,8 +193,11 @@ input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px soli
 .ubody .cell{background:var(--soft);border-radius:10px;padding:9px 11px}
 .ubody .cell b{display:block;font-size:16px;font-weight:600}
 .ubody .cell span{font-size:12px;color:var(--muted)}
-.upop .row-btns{display:flex;gap:8px}
-.upop .row-btns .btn{flex:1;height:34px;padding:0;font-size:13px}
+.upop .buy{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.upop .buy .btn{height:38px;padding:0;border-radius:10px;font-size:14px;font-weight:600}
+.upop .full{width:100%;height:38px;padding:0 12px;border-radius:10px;font-size:14px;white-space:nowrap}
+.ubody .subtle{font-size:12px;color:var(--muted);margin-top:6px}
+.ubody .grid.g3{grid-template-columns:1fr 1fr 1fr}
 .badge11{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 14px;border-radius:15px;background:var(--soft);font-size:13px;font-weight:600;margin-bottom:18px}
 .badge11 i{width:8px;height:8px;border-radius:50%;background:var(--accent);display:block}
 .mchip{position:relative;flex-shrink:0}
@@ -212,6 +215,7 @@ input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px soli
 .sglass .group{background:var(--glassb);border:1px solid var(--glassline);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 30px rgba(0,0,0,.06)}
 .sglass .grow-row+.grow-row{border-top-color:var(--glassline)}
 .sglass .btn,.sglass .inp,.sglass .ta,.sglass select.inp{background:var(--glassb);border-color:var(--glassline)}
+.sglass .btn.dark{background:var(--btn);color:var(--btntext);border-color:var(--btn)}
 .sglass .seg{border-color:var(--glassline)}
 .sglass .seg button.on{background:var(--btn)}
 .sglass h2.ph2{margin:6px 2px -6px;font-size:13px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
@@ -258,10 +262,14 @@ select.inp{text-align:left;width:200px;height:34px}
 .modesw button:hover{background:var(--hover)}
 .modesw button.on{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.12)}
 @media (max-width:900px){.modesw button>span{display:none}.modesw button{min-width:0;padding:9px 16px}}
-.chbar .mchip>button{height:32px}
+.chbar .effort>button{height:32px;background:transparent;padding:0 6px;border-radius:8px;outline:none;box-shadow:none}
+.chbar .effort>button:hover{background:var(--hover)}
+.chbar .effort>button:focus{outline:none;box-shadow:none}
 .sitelink{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:-4px 0 12px;padding:10px 14px;border:1px solid var(--border);border-radius:12px;background:var(--soft);font-size:13.5px}
 .sitelink a{color:var(--accent);font-weight:600;text-decoration:underline;word-break:break-all}
 .sitelink button{height:30px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--card);font-size:13px;font-weight:500;margin-left:auto}
+.linkbtn{border:0;background:none;color:var(--accent);text-decoration:underline;font-size:inherit;padding:0;cursor:pointer}
+.swi{margin-top:18px;font-size:13.5px;color:var(--muted)}
 .hist .ci{display:inline-block;vertical-align:-3px;margin-right:6px}
 /* nous chat */
 .main.chat>:not(#chatView):not(.showside):not(.modebar){display:none!important}
@@ -320,6 +328,7 @@ select.inp option{color:#111}
 const TOKEN = new URLSearchParams(location.search).get('t') || '';
 let S = null;            // what the app tells us
 let screen = '';         // lock | connect | setup | home | settings
+let impMsg = '';
 let tab = 'General';
 let showCurrent = false; // show the live/last task of this session
 let viewed = null;       // an old tab opened from the sidebar: {thread, turns}
@@ -561,9 +570,9 @@ function homeHtml() {
       <button class="rbtn dark" id="send" aria-label="Send task">${ICON_SEND}</button>
       <button class="rbtn dark hidden" id="stop" aria-label="Stop" title="Stop (Ctrl+Alt+Q)">${ICON_STOP}</button></div></div>
     <div id="chatView">
-      <div class="chmain"><div class="chhead"><span id="chHeadLogo"></span><b id="chTitle">Nous Chat</b></div>
+      <div class="chmain"><div class="chhead"><span id="chHeadLogo"></span><b id="chTitle">Nous Chat</b><span class="sp"></span><button class="btn small" id="chNew" type="button">+ New chat</button></div>
         <div class="chscroll" id="chScroll"><div class="chmsgs" id="chMsgs"></div></div>
-        <div class="chdock"><div style="width:760px;max-width:100%"><div class="cerr" id="chErr"></div><div class="chbar"><textarea id="chIn" rows="1" placeholder="Ask Nous Chat, or ask it to build a website or a logo" aria-label="Message"></textarea><div class="mchip"><button type="button" id="chModelBtn" aria-label="Chat model">Chat model <span style="color:var(--muted);font-weight:500" id="chModel">Standard</span>${CHEV}</button></div><button class="rbtn dark" id="chSend" aria-label="Send">${ICON_SEND}</button></div></div></div></div></div>
+        <div class="chdock"><div style="width:760px;max-width:100%"><div class="cerr" id="chErr"></div><div class="chbar"><textarea id="chIn" rows="1" placeholder="Ask Nous Chat, or ask it to build a website or a logo" aria-label="Message"></textarea><div class="effort cheffort"><button type="button" id="chModelBtn" aria-label="Effort"><span style="color:var(--muted);font-weight:500">Effort</span> <span id="chModel">Medium</span>${CHEV}</button></div><button class="rbtn dark" id="chSend" aria-label="Send">${ICON_SEND}</button></div></div></div></div></div>
   </main></div>`;
 }
 function bindHome() {
@@ -638,7 +647,8 @@ function stepsHtml(t) {
   return t.steps.map((s) => `<div class="${s.k}">${esc(s.t)}</div>`).join('');
 }
 function statusLine(t) {
-  const cost = t.cost > 0 ? ` Estimated cost ${money(t.cost)}.` : '';
+  const tk = t.tokens ? Object.values(t.tokens).reduce((a, b) => a + (+b || 0), 0) : 0;
+  const cost = tk > 0 ? ` Used ${fmtTok(tk)} tokens.` : '';
   switch (t.status) {
     case 'working': return `<div class="status dots">Working</div>`;
     case 'waiting': return `<div class="status">Waiting for you</div>`;
@@ -717,7 +727,7 @@ function updateHome() {
   if (sc.dataset.k !== hk) { sc.dataset.k = hk; sc.innerHTML = renderSide(seen, latest); }
   document.querySelector('.shell').classList.toggle('nosid', !!p.sidehide);
   $('ring').innerHTML = ringSvg(ringFrac());
-  $('ring').title = S.hosted ? 'Credits left: ' + money((S.account && S.account.balance_usd) || 0) : 'Spent today: ' + money(S.spent_today);
+  $('ring').title = S.hosted ? 'Tokens left: ' + leftLabel() : 'Tokens used today: ' + fmtTok(((S.usage || {}).today || {}).tokens);
   paintUpop();
   $('modelLabel').textContent = p.model || 'Fast';
   applyView();
@@ -760,9 +770,9 @@ function updateHome() {
 }
 
 /* ---------- settings ---------- */
-const TABS = ['General', 'Personality', 'Personalization', 'Voice', 'Permissions', 'Usage', 'Security', 'Privacy', 'About'];
+const TABS = ['General', 'Personality', 'Personalization', 'Import', 'Voice', 'Permissions', 'Usage', 'Security', 'Privacy', 'About'];
 const SUBS = {
-  General: 'Your name and the model Nous uses.', Personality: 'Choose how Nous talks to you.', Personalization: 'Make Nous feel like yours.',
+  General: 'Your name and the model Nous uses.', Personality: 'Choose how Nous talks to you.', Personalization: 'Make Nous feel like yours.', Import: 'Bring your chats from ChatGPT or Claude.',
   Voice: 'Talk to Nous instead of typing.', Permissions: 'Control exactly what Nous can touch.',
   get Usage() { return S && S.hosted ? 'Your credits and limits.' : 'You pay Anthropic for what Nous uses. Set your limits here.'; }, Security: 'Keep Nous and your computer safe.',
   Privacy: 'You decide what is saved.', About: 'Version and credits.'
@@ -794,6 +804,13 @@ function panel() {
       row('Show the Nous pointer while it works', 'A black and silver pointer with the OpenFSAI mark beside it, so you can follow what Nous is doing.', tog('cursor', p.cursor)),
       row('About you and how you work', 'Nous reads this before every task. For example your classes, how you name files, or things to always do.', `<textarea class="ta" data-inp="about" maxlength="1500" aria-label="About you" placeholder="Optional. For example: I am a college student. Save files in Documents.">${esc(p.about)}</textarea>`)
     ].join('');
+    case 'Import': return [
+      row('From ChatGPT', 'In ChatGPT open Settings, Data controls, then Export data. They email you a link to a .zip file. Download it.', ''),
+      row('From Claude', 'In Claude open Settings, Privacy, then Export data. They email you a link to a .zip file. Download it.', ''),
+      row('Choose your export file', 'Pick the .zip (or the conversations.json inside it). Nous works out which app it came from.', '<button class="btn small dark" id="impPick" type="button">Choose file</button><input type="file" id="impFile" accept=".zip,.json,application/zip,application/json" style="display:none">'),
+      `<div class="pnote" id="impMsg">${impMsg}</div>`,
+      row('What is imported', 'Your chat text, so you can read old chats and continue them in Nous Chat. Images, files, your email and phone number are never read. The file is read on this computer only and is not sent anywhere. Claude exports also give your name, so Nous can greet you.', '')
+    ].join('');
     case 'Voice': return [
       row('Voice input', 'Shows a microphone button. Speech is turned into text by the browser engine in this window, which sends audio over the internet to do it.', tog('voiceIn', p.voiceIn)),
       row('Send when I stop talking', '', tog('autosend', p.autosend))
@@ -801,9 +818,9 @@ function panel() {
     case 'Personality': return '';
     case 'Permissions': return `<div id="permrows">${permRows()}</div>`;
     case 'Usage': return [
-      ...(S.hosted ? [row('Credits left', 'Buy more any time. Credits do not expire.', `<div class="info"><b style="color:var(--text);font-size:16px">${money((S.account && S.account.balance_usd) || 0)}</b></div>`),
+      ...(S.hosted ? [row('Tokens left', 'An estimate. Credits do not expire, and Standard and Best use them faster.', `<div class="info"><b style="color:var(--text);font-size:16px">${leftLabel()}</b></div>`),
         row('Add credits', 'Opens a secure payment page in your browser.', `<div style="display:flex;gap:8px">${[5, 10, 25].map((n) => `<button class="btn small" data-buy="p${n}">$${n}</button>`).join('')}</div>`)] : []),
-      row('Spent today', S.hosted ? 'An estimate from the amount of text and images used.' : 'An estimate from the amount of text and images used. Your Anthropic account has the exact figure.', `<div class="info"><b style="color:var(--text);font-size:16px">${money(S.spent_today)}</b></div>`),
+      row('Tokens used today', 'Nous 1.1 tasks and Nous Chat together.' + (S.hosted ? '' : ' Your Anthropic account has the exact cost.'), `<div class="info"><b style="color:var(--text);font-size:16px">${fmtTok(((S.usage || {}).today || {}).tokens)}</b></div>`),
       row('Stop a task if it costs more than', 'A safety limit for each task.', seg('limit', [['$0.10', 0.1], ['$0.25', 0.25], ['$1', 1], ['$3', 3], ['$5', 5], ['$10', 10]], p.limit)),
       row('Daily spending limit', 'Nous will not start a new task once you reach it.', seg('daily', [['$5', 5], ['$10', 10], ['$25', 25], ['No limit', null]], p.daily)),
       ...(S.hosted ? [] : [row('Add credit or see exact costs', 'Opens your Anthropic account in your browser.', `<button class="btn small" id="bill">Open billing</button>`)])
@@ -853,6 +870,7 @@ function renderPanel() {
   body.querySelectorAll('[data-inp]').forEach((i) => i.addEventListener('change', () => setPref({ [i.dataset.inp]: i.value })));
   if (tab === 'Permissions') bindPerm(body);
   if (tab === 'Personality') bindPersona(body);
+  if (tab === 'Import') bindImport();
   const on = (id, fn) => { const e = $(id); if (e) e.onclick = fn; };
   on('disc', () => confirmBox(S.hosted ? 'Log out?' : 'Disconnect your key?', S.hosted ? 'You can log back in any time. Your credits stay on your account.' : 'Nous will stop working until you connect a key again.', S.hosted ? 'Log out' : 'Disconnect', async () => {
     const r = await api('/api/disconnect', {}); if (!r.ok) return toast(r.error); S = await api('/api/state'); route(); }));
@@ -1088,28 +1106,36 @@ function ringSvg(f) {
   }
   return `<svg viewBox="0 0 36 36" aria-hidden="true">${out}</svg>`;
 }
+function tokensLeft() {
+  const A = (S.usage && S.usage.all) || {}, bal = (S.account && S.account.balance_usd) || 0;
+  return A.tokens >= 2000 && A.cost > 0 ? Math.round(bal / (A.cost / A.tokens)) : null;
+}
+function leftLabel() { const e = tokensLeft(); return e === null ? 'Full' : '~' + fmtTok(e); }
 function usageBody() {
   const u = S.usage || { today: {}, week: {}, month: {}, all: {}, daily: [] };
   const A = u.all || {};
   let top;
+  const rg = (leftPct, a, b) => `<div class="bar" style="background:#dc2626"><i style="width:${leftPct.toFixed(1)}%;background:#16a34a"></i></div><div class="legend" style="margin-top:6px"><span>${a}</span><span>${b}</span></div>`;
   if (S.hosted) {
     const bal = (S.account && S.account.balance_usd) || 0, used = A.cost || 0, tot = bal + used, left = tot > 0 ? bal / tot : 1;
-    top = `<div><h4>Credits left</h4><div class="big" style="margin-top:6px">${money(bal)}</div></div>
-    <div><div class="bar"><i style="width:${(left * 100).toFixed(1)}%;background:var(--accent)"></i></div><div class="legend" style="margin-top:6px"><span>${money(bal)} left</span><span>${money(used)} used</span></div></div>`;
+    top = `<div><h4>Tokens left</h4><div class="big" style="margin-top:6px">${leftLabel()}</div><div class="subtle">An estimate. Standard and Best use them faster.</div></div>
+    <div>${rg(left * 100, leftLabel() + ' left', fmtTok(A.tokens) + ' used')}</div>`;
   } else {
-    const lim = S.prefs.daily, sp = S.spent_today, f = lim ? Math.min(1, sp / lim) : 0;
-    top = `<div><h4>Spent today</h4><div class="big" style="margin-top:6px">${money(sp)}</div></div>
-    <div><div class="bar"><i style="width:${(f * 100).toFixed(1)}%;background:var(--accent)"></i></div><div class="legend" style="margin-top:6px"><span>${lim ? money(Math.max(0, lim - sp)) + ' left of your ' + money(lim) + ' daily limit' : 'No daily limit set'}</span></div></div>`;
+    const lim = S.prefs.daily, sp = S.spent_today, f = lim ? Math.min(1, sp / lim) : 0, T = u.today || {};
+    top = `<div><h4>Tokens used today</h4><div class="big" style="margin-top:6px">${fmtTok(T.tokens)}</div></div>
+    <div>${rg((1 - f) * 100, lim ? Math.round((1 - f) * 100) + '% of your daily limit left' : 'No daily limit set', lim ? Math.round(f * 100) + '% used' : '')}</div>`;
   }
-  const cell = (lab, x) => `<div class="cell"><b>${money((x && x.cost) || 0)}</b><span>${lab} &middot; ${fmtTok(x && x.tokens)} tokens</span></div>`;
-  const tcell = (lab, n) => `<div class="cell"><b>${fmtTok(n)}</b><span>${lab}</span></div>`;
-  const days = u.daily || [], mx = Math.max(0.0001, ...days.map((d) => d.cost));
-  const bars = days.map((d, i) => { const h = Math.max(2, Math.round((d.cost / mx) * 46)); return `<rect x="${i * 20.8 + 2}" y="${52 - h}" width="14" height="${h}" rx="3" fill="${d.cost > 0 ? 'var(--accent)' : 'var(--border)'}"><title>${esc(d.d)}: ${money(d.cost)}</title></rect>`; }).join('');
+  const cell = (lab, x) => `<div class="cell"><b>${fmtTok(x && x.tokens)}</b><span>${lab}</span></div>`;
+  const tcell = (lab, n, sub) => `<div class="cell"><b>${fmtTok(n)}</b><span>${lab}${sub ? ' &middot; ' + sub : ''}</span></div>`;
+  const days = u.daily || [], mx = Math.max(1, ...days.map((d) => d.tokens || 0));
+  const bars = days.map((d, i) => { const t = d.tokens || 0; if (!t) return ''; const h = Math.max(3, Math.round((t / mx) * 46)); return `<rect x="${i * 20.8 + 2}" y="${52 - h}" width="14" height="${h}" rx="3" fill="var(--accent)"><title>${esc(d.d)}: ${fmtTok(t)} tokens</title></rect>`; }).join('');
+  const n1 = (A.task || 0), n2 = (A.chat || 0);
   return `<div class="ubody">${top}
   <div class="grid">${cell('Today', u.today)}${cell('7 days', u.week)}${cell('30 days', u.month)}${cell('All time', u.all)}</div>
-  <div><h4>Tokens used (all time)</h4></div>
-  <div class="grid">${tcell('Sent to Nous', A.in)}${tcell('Written by Nous', A.out)}${tcell('Reused (cached)', (A.cr || 0) + (A.cw || 0))}${tcell(`${A.task || 0} tasks, ${A.chat || 0} chats`, A.tokens)}</div>
-  <div><h4>Last 14 days</h4><svg class="chart" viewBox="0 0 292 56" style="margin-top:8px">${bars}</svg></div></div>`;
+  <div><h4>Where tokens went (all time)</h4></div>
+  <div class="grid">${tcell('Nous 1.1', A.ttask, n1 + (n1 === 1 ? ' task' : ' tasks'))}${tcell('Nous Chat', A.tchat, n2 + (n2 === 1 ? ' chat' : ' chats'))}</div>
+  <div class="grid g3">${tcell('Sent', A.in)}${tcell('Written', A.out)}${tcell('Reused', (A.cr || 0) + (A.cw || 0))}</div>
+  <div><h4>Last 14 days (tokens)</h4><svg class="chart" viewBox="0 0 292 56" style="margin-top:8px">${bars}<line x1="0" x2="292" y1="53.5" y2="53.5" stroke="var(--border)" stroke-width="1"/></svg></div></div>`;
 }
 function closeUpop() { const m = document.getElementById('upop'); if (m) m.remove(); }
 function toggleUpop() {
@@ -1121,14 +1147,14 @@ function toggleUpop() {
 }
 function paintUpop() {
   const m = document.getElementById('upop'); if (!m) return;
-  const html = usageBody() + `<div class="row-btns">${S.hosted ? [5, 10, 25].map((n) => `<button class="btn" data-buy="p${n}">+$${n}</button>`).join('') : ''}<button class="btn" id="upFull">Full details</button></div>`;
+  const html = usageBody() + (S.hosted ? `<div class="ubody"><h4>Add credits</h4><div class="buy">${[5, 10, 25].map((n) => `<button class="btn dark" data-buy="p${n}">$${n}</button>`).join('')}</div></div>` : '') + `<button class="btn full" id="upFull">Full details</button>`;
   if (m.dataset.k === html) return; m.dataset.k = html; m.innerHTML = html;
   m.querySelectorAll('[data-buy]').forEach((b) => b.onclick = async () => { const r = await api('/api/buy', { pack: b.dataset.buy }); toast(r.ok ? 'Finish paying in your browser. Credits appear here after.' : r.error); });
   $('upFull').onclick = () => { closeUpop(); openSettings('Usage'); };
 }
 
 /* ----- model chip (Nous 1.1) ----- */
-const MODES = [['Fast', 'Cheapest. Good for simple tasks.'], ['Standard', 'More careful. Costs about 20 times as much.'], ['Best', 'Smartest. Costs about 80 times as much.']];
+const MODES = [['Fast', 'Quickest. Good for simple tasks.'], ['Standard', 'More careful. Uses your credits about 20 times faster.'], ['Best', 'Smartest. Uses your credits about 80 times faster.']];
 function toggleModel(btn) {
   openCmenu(btn, '<div class="hd">Nous 1.1 mode</div>' + MODES.map(([n, d]) => `<button data-act="${n}"><span>${n}<br><span style="font-size:12px;color:var(--muted)">${d}</span></span>${S.prefs.model === n ? '<span class="ck">&#10003;</span>' : ''}</button>`).join(''), async (n) => { await setPref({ model: n }); updateHome(); }, false);
 }
@@ -1140,6 +1166,23 @@ function openSettings(t) {
   closeCmenu(); closeUpop();
   $('setlayer').innerHTML = settingsHtml(); bindSettings();
   applyLook();
+}
+function bindImport() {
+  const f = $('impFile'), pick = $('impPick'), msg = $('impMsg');
+  pick.onclick = () => f.click();
+  f.onchange = async () => {
+    const file = f.files && f.files[0]; if (!file) return;
+    pick.disabled = true; msg.textContent = 'Importing ' + file.name + '. A big file can take a minute.';
+    try {
+      const r = await (await fetch('/api/import_upload', { method: 'POST', headers: { 'X-Nous-Token': TOKEN }, body: file })).json();
+      if (!r.ok) impMsg = r.error || 'Could not import that file.';
+      else if (!r.added && r.skipped) impMsg = 'Those chats were already imported.';
+      else if (!r.added) impMsg = 'No chats with text were found in that file.';
+      else impMsg = `Imported ${r.added} ${r.added === 1 ? 'chat' : 'chats'} from ${r.source}. Find them in Nous Chat, in the project "${r.project}".` + (r.skipped ? ` ${r.skipped} were already there.` : '') + (r.named ? ' Nous will now call you by your name from Claude.' : '');
+      S = await api('/api/state');
+    } catch (e) { impMsg = 'Could not import that file.'; }
+    renderPanel(); updateHome();
+  };
 }
 function closeSettings() { const l = document.getElementById('setlayer'); if (l) l.innerHTML = ''; }
 
@@ -1267,6 +1310,8 @@ function codeAction(a, i, sid) {
   else if (a === 'savepng') svgToPng(c.code, (b) => b && download('nous-logo.png', b));
   else if (a === 'copy') { (navigator.clipboard ? navigator.clipboard.writeText(c.code) : Promise.reject()).then(() => toast('Copied.'), () => toast('Could not copy. Select the text and press Ctrl+C.')); }
 }
+const CHAT_EFFORT = [['Fast', 'Low', 'Quickest answers. Uses the fewest tokens.'], ['Standard', 'Medium', 'More careful answers.'], ['Best', 'High', 'Most thorough. Best for building websites and logos.']];
+const chEffortName = (m) => (CHAT_EFFORT.find((x) => x[0] === m) || CHAT_EFFORT[1])[1];
 const STARTERS = ['Build me a landing page for a lemonade stand', 'Design a simple logo for a coffee shop called Ember', 'Make a small to-do list website I can use right away', 'Explain how compound interest works'];
 function renderChat(force) {
   if (view !== 'chat' || !$('chMsgs')) return;
@@ -1276,11 +1321,11 @@ function renderChat(force) {
   const key = JSON.stringify([chatId, msgs.length, msgs.length ? msgs[msgs.length - 1].content.length : 0, busy, err, mode, list.map((c) => c.id + c.title)]);
   if (!force && key === chatKey) return; chatKey = key;
   $('chTitle').textContent = (chatData && chatData.title) || 'New chat';
-  $('chModel').textContent = mode; $('chHeadLogo').innerHTML = robotSvg(30, busy);
+  $('chModel').textContent = chEffortName(mode); $('chHeadLogo').innerHTML = robotSvg(30, busy);
   codeStore = [];
   const box = $('chMsgs'), sc = $('chScroll'), near = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 120;
   if (!msgs.length && !busy) {
-    box.innerHTML = `<div class="chstart">${robotSvg(64)}<h2>Nous Chat</h2><p>Chat about anything. Ask it to build a website or design a logo.</p><div class="starters">${STARTERS.map((s) => `<button type="button" data-start="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>`;
+    box.innerHTML = `<div class="chstart">${robotSvg(64)}<h2>Nous Chat</h2><p>Chat about anything. Ask it to build a website or design a logo.</p><div class="starters">${STARTERS.map((s) => `<button type="button" data-start="${esc(s)}">${esc(s)}</button>`).join('')}</div><p class="swi">Switching from ChatGPT or Claude? <button type="button" class="linkbtn" data-goimp="1">Bring your chats with you</button></p></div>`;
   } else {
     box.innerHTML = msgs.map((m) => m.role === 'user' ? `<div class="cmsg user">${esc(m.content)}</div>`
       : `<div class="cmsg bot"><div class="av2">${robotSvg(30)}</div><div class="txt">${mdAll(m.content, m.sites)}</div></div>`).join('')
@@ -1299,11 +1344,12 @@ async function sendChat(text) {
 }
 function bindChat() {
   $('chSend').onclick = () => sendChat();
+  $('chNew').onclick = () => openChat(null);
   const inp = $('chIn');
   inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); } });
   inp.addEventListener('input', () => { inp.style.height = 'auto'; inp.style.height = Math.min(160, inp.scrollHeight) + 'px'; });
-  $('chModelBtn').onclick = (e) => { e.stopPropagation(); openCmenu($('chModelBtn'), '<div class="hd">Chat model</div>' + MODES.map(([n, d]) => `<button data-act="${n}"><span>${n}<br><span style="font-size:12px;color:var(--muted)">${d}</span></span>${(S.prefs.chatmodel || 'Standard') === n ? '<span class="ck">&#10003;</span>' : ''}</button>`).join(''), async (n) => { await setPref({ chatmodel: n }); renderChat(true); }, true); };
-  $('chMsgs').onclick = (e) => { const t = e.target.closest('button,a'); if (!t) return; if (t.tagName === 'A') e.preventDefault(); if (t.dataset.cact) codeAction(t.dataset.cact, +t.dataset.ci, t.dataset.site); else if (t.dataset.start) sendChat(t.dataset.start); };
+  $('chModelBtn').onclick = (e) => { e.stopPropagation(); openCmenu($('chModelBtn'), '<div class="hd">Effort</div>' + CHAT_EFFORT.map(([n, lab, d]) => `<button data-act="${n}"><span>${lab}<br><span style="font-size:12px;color:var(--muted)">${d}</span></span>${(S.prefs.chatmodel || 'Standard') === n ? '<span class="ck">&#10003;</span>' : ''}</button>`).join(''), async (n) => { await setPref({ chatmodel: n }); renderChat(true); }, true); };
+  $('chMsgs').onclick = (e) => { const t = e.target.closest('button,a'); if (!t) return; if (t.tagName === 'A') e.preventDefault(); if (t.dataset.cact) codeAction(t.dataset.cact, +t.dataset.ci, t.dataset.site); else if (t.dataset.start) sendChat(t.dataset.start); else if (t.dataset.goimp) openSettings('Import'); };
 }
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;

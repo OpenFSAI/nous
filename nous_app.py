@@ -49,6 +49,7 @@ import settings as st  # noqa: E402
 from cursor_overlay import CursorOverlay  # noqa: E402
 import legal  # noqa: E402
 import persona  # noqa: E402
+import chat_import  # noqa: E402
 from logger import Logger  # noqa: E402
 
 # ----------------------------------------------------------------------------- saved preferences
@@ -808,6 +809,7 @@ class App:
             for k in ("in", "out", "cr", "cw"):
                 d[k] = int(d.get(k, 0)) + int(tok.get(k, 0) or 0)
             d[kind] = int(d.get(kind, 0)) + 1
+            d["t" + kind] = int(d.get("t" + kind, 0)) + sum(int(tok.get(k, 0) or 0) for k in ("in", "out", "cr", "cw"))
             if kind == "chat":
                 d["chat_cost"] = round(d.get("chat_cost", 0.0) + float(cost or 0.0), 6)
             keep = sorted(self.usage)[-400:]
@@ -822,7 +824,7 @@ class App:
             if n:
                 cut = time.strftime("%Y-%m-%d", time.localtime(time.time() - (n - 1) * 86400))
                 keys = [k for k in days if k >= cut]
-            out = {"cost": 0.0, "in": 0, "out": 0, "cr": 0, "cw": 0, "task": 0, "chat": 0}
+            out = {"cost": 0.0, "in": 0, "out": 0, "cr": 0, "cw": 0, "task": 0, "chat": 0, "ttask": 0, "tchat": 0}
             for k in keys:
                 for f in out:
                     out[f] += days[k].get(f, 0)
@@ -832,7 +834,8 @@ class App:
         daily = []
         for i in range(13, -1, -1):
             k = time.strftime("%Y-%m-%d", time.localtime(time.time() - i * 86400))
-            daily.append({"d": k, "cost": round(days.get(k, {}).get("cost", 0.0), 4)})
+            dd = days.get(k, {})
+            daily.append({"d": k, "cost": round(dd.get("cost", 0.0), 4), "tokens": sum(int(dd.get(f, 0)) for f in ("in", "out", "cr", "cw"))})
         return {"today": tot(1), "week": tot(7), "month": tot(30), "all": tot(0), "daily": daily}
 
     def chat_cost_today(self):
@@ -845,7 +848,7 @@ class App:
         for c in sorted(self.chats, key=lambda c: -c.get("time", 0)):
             if c.get("arch") or c.get("pin") or c.get("proj"):
                 keep += 1
-                if keep <= 150:
+                if keep <= 400:
                     out.append(c)
             else:
                 plain += 1
@@ -924,6 +927,45 @@ class App:
         except OSError:
             return None
 
+    def import_chats(self, path):
+        """Imports a ChatGPT or Claude export into Nous Chat. Returns a result dict for the app."""
+        try:
+            r = chat_import.parse(path)
+        except chat_import.ImportError_ as e:
+            return {"ok": False, "error": str(e)}
+        except Exception:
+            return {"ok": False, "error": "I could not read that file. Choose the .zip you downloaded from ChatGPT or Claude."}
+        label = r["source"]
+        pname = "Imported from " + label
+        with self.lock:
+            pid = next((p["id"] for p in self.projects if p["name"] == pname), "")
+        if not pid:
+            pid = self.project_create(pname)
+        with self.lock:
+            have = {c.get("imp") for c in self.chats if c.get("imp")}
+            added = skipped = 0
+            for c in r["chats"]:
+                if c["src"] in have:
+                    skipped += 1
+                    continue
+                msgs = [{"role": m["role"], "content": m["content"], "time": m["time"]} for m in c["msgs"]]
+                chat = {"id": secrets.token_hex(6), "title": c["title"], "time": c["time"] or time.time(), "msgs": msgs, "imp": c["src"]}
+                if pid:
+                    chat["proj"] = pid
+                else:
+                    chat["arch"] = True  # no room for another project: file it under Archived instead of flooding Recent
+                self.chats.append(chat)
+                added += 1
+            if added:
+                self._save_chats()
+                self.chat_rev += 1
+            named = False
+            if r["name"] and not (self.prefs.get("callme") or self.prefs.get("name")):
+                self.prefs["callme"] = r["name"].split(" ")[0][:40]
+                self.save_prefs()
+                named = True
+        return {"ok": True, "added": added, "skipped": skipped, "source": label, "project": pname if pid else "Archived", "named": named, "found": r["found"]}
+
     def chat_rename(self, cid, title):
         title = " ".join(str(title or "").split())[:80]
         with self.lock:
@@ -994,7 +1036,7 @@ class App:
             with self.lock:
                 c = next((x for x in self.chats if x["id"] == cid), None)
                 if c and reply:
-                    msg = {"role": "assistant", "content": reply, "time": time.time(), "cost": round(cost, 4)}
+                    msg = {"role": "assistant", "content": reply, "time": time.time(), "cost": round(cost, 4), "tokens": sum(int(tok.get(k, 0) or 0) for k in ("in", "out", "cr", "cw"))}
                     blocks = re.findall(r"```html[^\n]*\n(.*?)```", reply, re.S | re.I)
                     sites = [self.site_save(b) for b in blocks[:5]]
                     if any(sites):
@@ -1268,9 +1310,41 @@ def make_handler(app, port):
                 return self._send(404, {"error": "not found"})
             self._send(404, {"error": "not found"})
 
+        def _import_upload(self):
+            """Takes a chat export file (can be large, so it streams to a temp file, not through JSON)."""
+            if app.locked:
+                return self._send(403, {"error": "locked"})
+            try:
+                n = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                n = 0
+            if n <= 0 or n > 1_500_000_000:
+                return self._send(200, {"ok": False, "error": "That file is empty or too large (limit 1.5 GB)."})
+            tmp = os.path.join(DATA, "import.tmp")
+            try:
+                with open(tmp, "wb") as f:
+                    left = n
+                    while left > 0:
+                        chunk = self.rfile.read(min(1 << 20, left))
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        left -= len(chunk)
+                out = app.import_chats(tmp) if left == 0 else {"ok": False, "error": "The upload was cut off. Try again."}
+            except Exception:
+                out = {"ok": False, "error": "Could not import that file."}
+            finally:
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
+            self._send(200, out)
+
         def do_POST(self):
             if not self._authed():
                 return self._send(403, {"error": "forbidden"})
+            if urlparse(self.path).path == "/api/import_upload":
+                return self._import_upload()
             try:
                 n = int(self.headers.get("Content-Length", "0"))
                 body = json.loads(self.rfile.read(n) or b"{}") if n <= 200_000 else {}
