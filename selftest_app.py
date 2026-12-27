@@ -212,6 +212,8 @@ try:
     time.sleep(0.6)
     api("/api/stop", {})
     st = waitfor(lambda x: x["task"]["status"] == "stopped")
+    if st["task"]["status"] != "stopped":
+        print("DEBUG stop test: task is", json.dumps(st["task"])[:900])
     chk("stop works", st["task"]["status"] == "stopped")
     chk("history is saved", len(st["history"]) >= 2)
     chk("pin must be 4 to 8 digits", api("/api/pin", {"action": "set", "pin": "12"})["ok"] is False)
