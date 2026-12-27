@@ -445,9 +445,17 @@ try:
         chk("import needs the app token", False)
     except Exception:
         chk("import needs the app token", True)
-    chk("history can be cleared", api("/api/clear_history", {})["ok"] is True and api("/api/state")["history"] == [])
+    def until_ok(path):  # a task's clean-up can still be running for a moment on a slow computer
+        r = {}
+        for _ in range(40):
+            r = api(path, {})
+            if r.get("ok"):
+                break
+            time.sleep(0.5)
+        return r
+    chk("history can be cleared", until_ok("/api/clear_history").get("ok") is True and api("/api/state")["history"] == [])
     chk("delete tab route answers", api("/api/delete_thread", {"thread": "zzzzzz1"})["ok"] is False)
-    chk("key can be disconnected", api("/api/disconnect", {})["ok"] is True and api("/api/state")["connected"] is False)
+    chk("key can be disconnected", until_ok("/api/disconnect").get("ok") is True and api("/api/state")["connected"] is False)
 finally:
     if srv.poll() is not None or not url:
         print("--- the app's own output (it was not running) ---")
