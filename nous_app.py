@@ -770,9 +770,10 @@ class App:
             self.projects = [p for p in self.projects if p["id"] != pid]
             if len(self.projects) == n:
                 return False
-            for h in self.history:
+            for h in self.history + self.chats:
                 if h.get("proj") == pid:
                     h.pop("proj", None)
+            self._save_chats()
             self._save_projects()
             _write_json(self.hist_path, self.history)
             return True
@@ -839,7 +840,18 @@ class App:
 
     # --- Nous Chat
     def _save_chats(self):
-        self.chats = sorted(self.chats, key=lambda c: -c.get("time", 0))[:60]
+        plain = keep = 0
+        out = []
+        for c in sorted(self.chats, key=lambda c: -c.get("time", 0)):
+            if c.get("arch") or c.get("pin") or c.get("proj"):
+                keep += 1
+                if keep <= 150:
+                    out.append(c)
+            else:
+                plain += 1
+                if plain <= 60:
+                    out.append(c)
+        self.chats = out
         _write_json(self.chats_path, self.chats)
 
     def chat_get(self, cid):
@@ -858,6 +870,59 @@ class App:
             if len(self.chats) != n:
                 self._save_chats()
             return len(self.chats) != n
+
+    def chat_meta(self, cid, pin=None, archive=None, project=None):
+        with self.lock:
+            c = next((x for x in self.chats if x["id"] == cid), None)
+            if not c:
+                return False
+            if project is not None:
+                if project and not any(p["id"] == project for p in self.projects):
+                    return False
+                if project:
+                    c["proj"] = project
+                else:
+                    c.pop("proj", None)
+            if archive is not None:
+                if archive:
+                    c["arch"] = True
+                    c.pop("pin", None)
+                else:
+                    c.pop("arch", None)
+            if pin is not None and not c.get("arch"):
+                if pin:
+                    c["pin"] = True
+                else:
+                    c.pop("pin", None)
+            self._save_chats()
+            return True
+
+    def site_save(self, html):
+        """Keeps a website the chat wrote, so it can be opened in the browser. Returns its id."""
+        html = str(html or "")
+        if not html.strip() or len(html) > 1_500_000:
+            return ""
+        d = os.path.join(DATA, "sites")
+        os.makedirs(d, exist_ok=True)
+        sid = secrets.token_urlsafe(9)
+        with open(os.path.join(d, sid + ".html"), "w", encoding="utf-8") as f:
+            f.write(html)
+        files = sorted((os.path.join(d, n) for n in os.listdir(d)), key=os.path.getmtime)
+        for old in files[:-40]:
+            try:
+                os.remove(old)
+            except OSError:
+                pass
+        return sid
+
+    def site_read(self, sid):
+        if not re.fullmatch(r"[A-Za-z0-9_-]{8,24}", str(sid or "")):
+            return None
+        try:
+            with open(os.path.join(DATA, "sites", sid + ".html"), "rb") as f:
+                return f.read()
+        except OSError:
+            return None
 
     def chat_rename(self, cid, title):
         title = " ".join(str(title or "").split())[:80]
@@ -883,6 +948,7 @@ class App:
             if not c:
                 c = {"id": cid, "title": " ".join(text.split())[:48], "time": time.time(), "msgs": []}
                 self.chats.append(c)
+            c.pop("arch", None)
             c["msgs"].append({"role": "user", "content": text, "time": time.time()})
             c["msgs"] = c["msgs"][-80:]
             c["time"] = time.time()
@@ -928,7 +994,12 @@ class App:
             with self.lock:
                 c = next((x for x in self.chats if x["id"] == cid), None)
                 if c and reply:
-                    c["msgs"].append({"role": "assistant", "content": reply, "time": time.time(), "cost": round(cost, 4)})
+                    msg = {"role": "assistant", "content": reply, "time": time.time(), "cost": round(cost, 4)}
+                    blocks = re.findall(r"```html[^\n]*\n(.*?)```", reply, re.S | re.I)
+                    sites = [self.site_save(b) for b in blocks[:5]]
+                    if any(sites):
+                        msg["sites"] = sites
+                    c["msgs"].append(msg)
                     c["time"] = time.time()
                     self._save_chats()
                 self.chat_busy, self.chat_error = "", err
@@ -1032,7 +1103,7 @@ class App:
             "spent_today": self.spent_today(),
             "projects": list(self.projects),
             "usage": self.usage_summary(),
-            "chats": [{"id": c["id"], "title": c.get("title", ""), "time": c.get("time", 0)} for c in sorted(self.chats, key=lambda c: -c.get("time", 0))],
+            "chats": [{"id": c["id"], "title": c.get("title", ""), "time": c.get("time", 0), "arch": bool(c.get("arch")), "pin": bool(c.get("pin")), "proj": c.get("proj", "")} for c in sorted(self.chats, key=lambda c: -c.get("time", 0))],
             "chat": {"busy": self.chat_busy, "error": self.chat_error, "rev": self.chat_rev},
             "persona_note": persona.describe(self.prefs.get("persona")),
             "persona_opts": {"presets": list(persona.PRESETS), "preset_text": persona.PRESETS,
@@ -1117,6 +1188,7 @@ ALLOWED_URLS = {"billing": "https://console.anthropic.com/settings/billing",
 
 
 def make_handler(app, port):
+    app.port = port
     allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
 
     class H(BaseHTTPRequestHandler):
@@ -1151,6 +1223,21 @@ def make_handler(app, port):
                 return self._send(200, open(os.path.join(APP_DIR, "ui", "index.html"), "rb").read(), "text/html; charset=utf-8")
             if u.path in ("/logo.png", "/logo-white.png", "/icon.png", "/favicon.png", "/mark.png", "/mark-white.png"):
                 return self._send(200, open(os.path.join(APP_DIR, "ui", u.path[1:]), "rb").read(), "image/png")
+            if u.path.startswith("/site/"):
+                data = app.site_read(u.path[6:])
+                if data is None:
+                    return self._send(404, b"Not found", "text/plain")
+                body = data
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                # An opaque origin: the site can run, but it cannot reach Nous or anything else on this computer's Nous server.
+                self.send_header("Content-Security-Policy", "sandbox allow-scripts allow-forms allow-popups allow-modals")
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if u.path == "/api/state":
                 if not self._authed():
                     return self._send(403, {"error": "forbidden"})
@@ -1325,6 +1412,22 @@ def route(app, path, b):
         return 200, ({"ok": True, "id": cid} if cid else {"ok": False, "error": err})
     if path == "/api/chat_delete":
         return 200, {"ok": bool(app.chat_delete(str(b.get("id", ""))))}
+    if path == "/api/chat_meta":
+        proj = b.get("project")
+        ok = app.chat_meta(str(b.get("id", "")), pin=b.get("pin") if isinstance(b.get("pin"), bool) else None,
+                           archive=b.get("archive") if isinstance(b.get("archive"), bool) else None,
+                           project=str(proj) if isinstance(proj, str) else None)
+        return 200, {"ok": bool(ok)}
+    if path == "/api/open_site":
+        sid = str(b.get("id", ""))
+        if not sid and b.get("code"):
+            sid = app.site_save(b.get("code"))
+        if not app.site_read(sid):
+            return 200, {"ok": False, "error": "That website is no longer saved. Ask Nous Chat to build it again."}
+        url = f"http://127.0.0.1:{app.port}/site/{sid}"
+        if not os.environ.get("NOUS_FAKE"):
+            webbrowser.open(url)
+        return 200, {"ok": True, "url": url, "id": sid}
     if path == "/api/chat_rename":
         return 200, {"ok": bool(app.chat_rename(str(b.get("id", "")), b.get("title", "")))}
     if path == "/api/clear_history":

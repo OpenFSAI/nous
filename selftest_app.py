@@ -324,6 +324,27 @@ try:
         time.sleep(0.25)
     c = json.load(urllib.request.urlopen(urllib.request.Request(base + "/api/chat?id=" + cid, headers={"X-Nous-Token": tok})))
     chk("chat keeps history and builds html", len(c["msgs"]) == 4 and "```html" in c["msgs"][3]["content"])
+    sid = (c["msgs"][3].get("sites") or [""])[0]
+    chk("website saved for the html block", bool(sid))
+    try:
+        r2 = urllib.request.urlopen(urllib.request.Request(base + "/site/" + sid))
+        chk("saved website is served sandboxed", r2.status == 200 and "sandbox" in r2.headers.get("Content-Security-Policy", "") and b"Hello from Nous Chat" in r2.read())
+    except Exception as e:
+        chk("saved website is served sandboxed " + str(e), False)
+    try:
+        urllib.request.urlopen(urllib.request.Request(base + "/site/..%2f..%2fprefs"))
+        chk("site route refuses odd ids", False)
+    except Exception:
+        chk("site route refuses odd ids", True)
+    chk("open_site answers with a link", api("/api/open_site", {"id": sid}).get("url", "").endswith("/site/" + sid))
+    chk("open_site refuses unknown sites", api("/api/open_site", {"id": "nothere12345"})["ok"] is False)
+    pj = api("/api/project", {"action": "create", "name": "Sites"})["id"]
+    chk("chat can be added to a project", api("/api/chat_meta", {"id": cid, "project": pj})["ok"] and next(x for x in api("/api/state")["chats"] if x["id"] == cid)["proj"] == pj)
+    chk("chat refuses an unknown project", api("/api/chat_meta", {"id": cid, "project": "nope"})["ok"] is False)
+    chk("chat can be pinned", api("/api/chat_meta", {"id": cid, "pin": True})["ok"] and next(x for x in api("/api/state")["chats"] if x["id"] == cid)["pin"])
+    chk("archiving a chat unpins it", api("/api/chat_meta", {"id": cid, "archive": True})["ok"] and (lambda x: x["arch"] and not x["pin"])(next(x for x in api("/api/state")["chats"] if x["id"] == cid)))
+    chk("deleting a project frees its chats", api("/api/project", {"action": "delete", "id": pj})["ok"] and next(x for x in api("/api/state")["chats"] if x["id"] == cid)["proj"] == "")
+    api("/api/chat_meta", {"id": cid, "archive": False})
     chk("empty chat message refused", api("/api/chat_send", {"id": cid, "text": "   "})["ok"] is False)
     chk("chat can be deleted", api("/api/chat_delete", {"id": cid})["ok"] and not any(x["id"] == cid for x in api("/api/state")["chats"]))
     chk("history can be cleared", api("/api/clear_history", {})["ok"] is True and api("/api/state")["history"] == [])
