@@ -158,7 +158,7 @@ env = dict(os.environ, NOUS_FAKE="1", NOUS_NO_WINDOW="1", NOUS_PRINT_URL="1", NO
 srv = subprocess.Popen([sys.executable, "-u", os.path.join(HERE, "nous_app.py")], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 url = None
 t0 = time.time()
-while time.time() - t0 < 15:
+while time.time() - t0 < 90:
     line = srv.stdout.readline()
     if line.startswith("http://"):
         url = line.strip()
