@@ -24,7 +24,7 @@ from urllib.parse import urlparse, parse_qs
 APP_DIR = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, APP_DIR)
 
-VERSION = "0.10.2"
+VERSION = "0.10.3"
 UPDATE_REPO = os.environ.get("NOUS_UPDATE_REPO", "OpenFSAI/nous")  # GitHub repo whose latest release is checked
 
 
@@ -73,7 +73,7 @@ DEFAULT_PERM = {"files": "Ask first", "del": "Ask first", "web": "Ask first",
 DEFAULT_PREFS = {
     "name": "", "callme": "", "theme": "Light", "accent": "#0B6E5E", "textsize": "Medium",
     "greeting": "Time of day", "recent": True, "about": "", "voiceIn": True, "autosend": True,
-    "model": "Fast", "effort": "Low", "limit": 3, "cursor": True, "workmode": "Hide", "voiceName": "", "daily": None, "hist": True, "shots": False, "learn": True, "receipts": True, "handsfree": False,
+    "model": "Fast", "effort": "Low", "limit": 3, "cursor": True, "workmode": "Hide", "voiceName": "", "daily": None, "hist": True, "shots": False, "learn": True, "receipts": True, "handsfree": False, "remote": False,
     "setup_done": False, "terms": "", "perm": dict(DEFAULT_PERM),
     "persona": dict(persona.DEFAULT), "chatmodel": "Standard", "sidehide": False,
 }
@@ -96,6 +96,7 @@ PREF_CHECKS = {
     "learn": lambda v: isinstance(v, bool),
     "receipts": lambda v: isinstance(v, bool),
     "handsfree": lambda v: isinstance(v, bool),
+    "remote": lambda v: isinstance(v, bool),
     "cursor": lambda v: isinstance(v, bool),
     "workmode": lambda v: v in ("Hide", "Box"),
     "voiceName": lambda v: isinstance(v, str) and len(v) <= 120,
@@ -365,6 +366,8 @@ class Runner:
         self.stop = threading.Event()
         self.thread = None
         self._hot = None
+        self._remote_job = None      # id of the phone task being run, if any
+        self._remote_blocked = False  # a phone task hit something that needs the user at the PC
 
     # --- events from the agent
     def on_event(self, entry, t, d):
@@ -419,6 +422,12 @@ class Runner:
         return ans
 
     def ask_user(self, text):
+        if self._remote_job is not None:  # a task sent from a phone never gets approvals: anything that needs one is refused
+            self._remote_blocked = True
+            with self.lock:
+                if self.task:
+                    self.task["steps"].append({"k": "warn", "t": "Remote task: skipped something that needs your OK at the PC"})
+            return False
         kind, _, rest = text.partition(": ")
         nice = {"purchase": "Nous wants to buy something", "send_message": "Nous wants to send a message",
                 "post_public": "Nous wants to post publicly", "delete": "Nous wants to delete something",
@@ -428,6 +437,10 @@ class Runner:
         return self._ask("approve", "Nous wants to do something|" + text) is True and not self.stop.is_set()
 
     def hand_off(self, reason):
+        if self._remote_job is not None:  # nobody is at the PC to help: end the task instead of waiting
+            self._remote_blocked = True
+            self.stop.set()
+            return
         self._ask("handoff", reason)
 
     def answer(self, pid, approve):
@@ -1808,6 +1821,17 @@ def route(app, path, b):
         app.clear_history()
         r.task = None
         return 200, {"ok": True}
+    if path in ("/api/remote_pair", "/api/remote_phones", "/api/remote_revoke"):
+        tok = app.keys.load()
+        if not (HOSTED and tok):
+            return 200, {"ok": False, "error": "Sign in to Nous first."}
+        if path == "/api/remote_pair":
+            st, j = server_call("POST", "/remote/pair/new", tok, {})
+        elif path == "/api/remote_phones":
+            st, j = server_call("GET", "/remote/phones", tok)
+        else:
+            st, j = server_call("POST", "/remote/phones/revoke", tok, {"id": int(b.get("id") or 0)})
+        return 200, (j if st == 200 else {"ok": False, "error": j.get("error") if isinstance(j.get("error"), str) else "Could not reach the server."})
     if path == "/api/lesson_delete":
         return 200, {"ok": bool(app.lessons.delete(str(b.get("id", ""))))}
     if path == "/api/lessons_clear":
@@ -1922,6 +1946,74 @@ def open_window(url):
         webbrowser.open(url)
 
 
+def remote_result(runner, entry, job_id):
+    """Report a finished phone task back to the server."""
+    status = entry.get("status", "error")
+    answer = (entry.get("answer") or "").strip()
+    if runner._remote_blocked:
+        st, text = "declined", "I stopped because this needed your OK at the PC. Remote tasks never get approvals." + (" " + answer if answer else "")
+    elif status == "done":
+        st, text = "done", answer or "Done."
+    elif status == "stopped":
+        st, text = "stopped", "Stopped."
+    else:
+        st, text = "error", entry.get("error") or "It did not finish."
+    return st, text[:1500]
+
+
+def remote_loop(app):
+    """While Remote is on, ask the server every few seconds whether a paired phone sent a task. Outbound only."""
+    was_on = False
+    cur = {"id": None}
+
+    def watch_job(job_id, entry):
+        r = app.runner
+        try:
+            if r.thread:
+                r.thread.join()
+            tok = app.keys.load()
+            st, text = remote_result(r, entry, job_id)
+            if tok:
+                server_call("POST", "/remote/pc/report", tok, {"id": job_id, "status": st, "result": text})
+        finally:
+            r._remote_job = None
+            r._remote_blocked = False
+            cur["id"] = None
+
+    while True:
+        time.sleep(6)
+        try:
+            tok = app.keys.load() if HOSTED else None
+            on = bool(HOSTED and tok and app.prefs.get("remote") and not app.locked and not os.environ.get("NOUS_FAKE"))
+            if not on:
+                if was_on and tok:
+                    server_call("POST", "/remote/pc/poll", tok, {"enabled": False, "busy": False})
+                was_on = False
+                continue
+            was_on = True
+            r = app.runner
+            st, j = server_call("POST", "/remote/pc/poll", tok, {"enabled": True, "busy": r.running()})
+            if st != 200 or not j.get("ok"):
+                continue
+            if cur["id"] is not None and cur["id"] in (j.get("cancel") or []):
+                r.stop_now()
+            job = j.get("job")
+            if job and not r.running():
+                text = str(job.get("text", ""))[:500]
+                r._remote_job, r._remote_blocked = job["id"], False
+                entry, err = r.start(text)
+                if err or not entry:
+                    r._remote_job = None
+                    server_call("POST", "/remote/pc/report", tok, {"id": job["id"], "status": "error", "result": err or "Could not start."})
+                else:
+                    cur["id"] = job["id"]
+                    threading.Thread(target=watch_job, args=(job["id"], entry), daemon=True).start()
+            elif job:
+                server_call("POST", "/remote/pc/report", tok, {"id": job["id"], "status": "error", "result": "The PC was busy. Send it again."})
+        except Exception:
+            pass
+
+
 def start_hotkey(app):
     try:
         from pynput import keyboard
@@ -1959,6 +2051,8 @@ def main():
     if os.environ.get("NOUS_PRINT_URL"):
         print(url, flush=True)
     start_hotkey(app)
+    if HOSTED:
+        threading.Thread(target=remote_loop, args=(app,), daemon=True).start()
     if not os.environ.get("NOUS_FAKE") and not os.environ.get("NOUS_NO_UPDATE_CHECK"):
         threading.Thread(target=check_update, args=(app,), daemon=True).start()
     win = None
