@@ -24,7 +24,7 @@ from urllib.parse import urlparse, parse_qs
 APP_DIR = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, APP_DIR)
 
-VERSION = "0.9.5"
+VERSION = "0.9.6"
 UPDATE_REPO = os.environ.get("NOUS_UPDATE_REPO", "OpenFSAI/nous")  # GitHub repo whose latest release is checked
 
 
@@ -46,6 +46,13 @@ if sys.stdout is None or sys.stderr is None:  # started with pythonw: no console
     _f = open(os.path.join(DATA, "app.log"), "a", encoding="utf-8", buffering=1)
     sys.stdout = sys.stdout or _f
     sys.stderr = sys.stderr or _f
+
+try:  # bundled Python on macOS has no system CA list: use certifi's so HTTPS to Nous works
+    import certifi
+    os.environ.setdefault("SSL_CERT_FILE", certifi.where())
+    os.environ.setdefault("REQUESTS_CA_BUNDLE", certifi.where())
+except Exception:
+    pass
 
 import settings as st  # noqa: E402
 from cursor_overlay import CursorOverlay, StatusPill, restore_system_cursor  # noqa: E402
@@ -1429,7 +1436,11 @@ def server_call(method, path, token=None, body=None, timeout=20):
             return e.code, json.loads(e.read() or b"{}")
         except Exception:
             return e.code, {}
-    except Exception:
+    except Exception as e:
+        try:
+            print("server_call failed:", repr(e)[:300], file=sys.stderr)
+        except Exception:
+            pass
         return 0, {}
 
 
