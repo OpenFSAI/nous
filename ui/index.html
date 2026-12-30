@@ -733,6 +733,7 @@ function promptHtml(p) {
 
 function update() {
   if (!S) return;
+  try { hfTick(); } catch (e) {}
   if (screen === 'home') updateHome();
   updateMini();
 }
@@ -875,7 +876,8 @@ function panel() {
     ].join('');
     case 'Voice': return [
       row('Voice input', 'Audio is sent over the internet to turn it into text.', tog('voiceIn', p.voiceIn)),
-      row('Send when I stop talking', '', tog('autosend', p.autosend))
+      row('Send when I stop talking', '', tog('autosend', p.autosend)),
+      row('Hands-free: say "Hey Nous"', 'While on, this window keeps the microphone open and sends the audio to your browser\'s speech service to catch "Hey Nous". Nous reads answers aloud. It never approves anything by voice. Off by default.', tog('handsfree', p.handsfree))
     ].join('');
     case 'Personality': return '';
     case 'Permissions': return `<div id="permrows">${permRows()}</div>`;
@@ -1489,6 +1491,55 @@ function setVoiceChat(on) {
   voiceChat = on; const b = $('chVoice'); if (b) b.classList.toggle('live', on);
   if (!on) { try { vcRec && vcRec.abort(); } catch (e) {} if (window.speechSynthesis) speechSynthesis.cancel(); vcSpeaking = false; if ($('chIn')) $('chIn').placeholder = 'Message Nous Chat'; }
   else { if ($('chIn')) $('chIn').placeholder = 'Listening...'; vcListen(); }
+}
+
+// ---- Hands-free: say "Hey Nous", then the task. Off by default. Approvals are never given by voice.
+let hfRec = null, hfOn = false, hfAwait = 0, hfSeen = {}, hfCount = null, hfRestart = 0;
+const HF_WAKE = /\b(?:hey|hay|hi|okay|ok)[,.! ]+(?:nous|nose|noose|news|nus|no us)\b[,.! ]*/i;
+function hfStop() { hfOn = false; try { hfRec && hfRec.abort(); } catch (e) {} hfRec = null; }
+function hfSay(t) { if (S.prefs.handsfree) { hfStop(); speak(speakable(t), () => setTimeout(hfTick, 400)); } }
+function hfCountdown(text) {
+  const el = $('task'); el.value = text; hfStop();
+  let n = 3; const bar = document.createElement('div'); bar.id = 'hfbar'; bar.className = 'toast on';
+  bar.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:12px 16px;border-radius:12px;z-index:99;display:flex;gap:14px;align-items:center';
+  const stop = (why) => { clearInterval(hfCount); hfCount = null; bar.remove(); if (why) { el.value = ''; toast('Cancelled.'); } };
+  bar.innerHTML = '<span></span><button class="btn small" id="hfcancel">Cancel</button>';
+  document.body.appendChild(bar);
+  const paint = () => { bar.firstChild.textContent = 'Starting in ' + n + ': ' + text.slice(0, 80); };
+  paint(); $('hfcancel').onclick = () => stop(true);
+  speak('Okay. Starting in three seconds. Press cancel to stop.');
+  hfCount = setInterval(() => { n -= 1; if (n <= 0) { stop(false); sendTask(); } else paint(); }, 1000);
+}
+function hfListen() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (hfOn || !SR) return;
+  hfOn = true; hfRec = new SR(); hfRec.lang = 'en-US'; hfRec.continuous = true; hfRec.interimResults = false;
+  hfRec.onresult = (e) => {
+    const t = e.results[e.results.length - 1][0].transcript.trim(); if (!t) return;
+    const m = t.match(HF_WAKE);
+    if (m) { const rest = t.slice(m.index + m[0].length).trim(); if (rest.length > 2) return hfCountdown(rest); hfAwait = Date.now(); hfStop(); return speak('Yes?', () => setTimeout(hfListen, 200)); }
+    if (hfAwait && Date.now() - hfAwait < 12000) { hfAwait = 0; hfCountdown(t); }
+  };
+  hfRec.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { toast('Allow the microphone for this window to use hands-free.'); setPref({ handsfree: false }); } };
+  hfRec.onend = () => { const was = hfOn; hfOn = false; if (was && S.prefs.handsfree && !hfCount && Date.now() - hfRestart > 700) { hfRestart = Date.now(); setTimeout(hfTick, 300); } };
+  try { hfRec.start(); } catch (e) { hfOn = false; }
+}
+function hfTick() {
+  if (!S || !S.prefs) return;
+  if (!S.prefs.handsfree || S.locked) return hfStop();
+  const t = S.task, live = t && (t.status === 'working' || t.status === 'waiting');
+  if (t) {
+    const k = t.id + ':' + t.status;
+    if (S.prompt && S.prompt.id && hfSeen.p !== S.prompt.id) { hfSeen.p = S.prompt.id; return hfSay('Nous needs your OK. ' + String(S.prompt.text || '').split('|')[0] + '. Please click Allow or Don\'t allow. I will not approve by voice.'); }
+    if (!live && hfSeen.k !== k && hfSeen.armed === t.id) {
+      hfSeen.k = k;
+      const msg = t.status === 'done' ? (t.answer || 'Done.') : t.status === 'stopped' ? 'Stopped.' : (t.error || 'It did not finish.');
+      return hfSay(msg);
+    }
+    if (live) hfSeen.armed = t.id;
+  }
+  if (!live && !hfCount && !listening && !vcSpeaking && !voiceChat && !hfOn) hfListen();
+  if (live && hfOn) hfStop();
 }
 function vcAfterRender(busy, msgs) {
   if (voiceChat && vcWasBusy && !busy) {
