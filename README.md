@@ -7,6 +7,12 @@ Type what you want done, like "open Notepad and write a shopping list." Nous loo
 **Public beta opens January 1. Windows only for now.**
 Sign up for the beta: https://nous.openfsai.com/join
 
+## See it work
+
+![Choosing what Nous can do](docs/shot-permissions.jpg)
+
+Watch a 22-second demo of a real run on a Windows PC: [nous-demo.mp4](docs/nous-demo.mp4)
+
 ## You stay in control
 
 - You choose what Nous is allowed to do (files, web, messages, spending), and it asks before risky actions.
