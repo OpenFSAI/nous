@@ -24,7 +24,7 @@ from urllib.parse import urlparse, parse_qs
 APP_DIR = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, APP_DIR)
 
-VERSION = "0.10.1"
+VERSION = "0.10.2"
 UPDATE_REPO = os.environ.get("NOUS_UPDATE_REPO", "OpenFSAI/nous")  # GitHub repo whose latest release is checked
 
 
@@ -73,7 +73,7 @@ DEFAULT_PERM = {"files": "Ask first", "del": "Ask first", "web": "Ask first",
 DEFAULT_PREFS = {
     "name": "", "callme": "", "theme": "Light", "accent": "#0B6E5E", "textsize": "Medium",
     "greeting": "Time of day", "recent": True, "about": "", "voiceIn": True, "autosend": True,
-    "model": "Fast", "effort": "Low", "limit": 3, "cursor": True, "workmode": "Hide", "voiceName": "", "daily": None, "hist": True, "shots": False, "learn": True, "receipts": True,
+    "model": "Fast", "effort": "Low", "limit": 3, "cursor": True, "workmode": "Hide", "voiceName": "", "daily": None, "hist": True, "shots": False, "learn": True, "receipts": True, "handsfree": False,
     "setup_done": False, "terms": "", "perm": dict(DEFAULT_PERM),
     "persona": dict(persona.DEFAULT), "chatmodel": "Standard", "sidehide": False,
 }
@@ -95,6 +95,7 @@ PREF_CHECKS = {
     "shots": lambda v: isinstance(v, bool),
     "learn": lambda v: isinstance(v, bool),
     "receipts": lambda v: isinstance(v, bool),
+    "handsfree": lambda v: isinstance(v, bool),
     "cursor": lambda v: isinstance(v, bool),
     "workmode": lambda v: v in ("Hide", "Box"),
     "voiceName": lambda v: isinstance(v, str) and len(v) <= 120,
