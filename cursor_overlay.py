@@ -55,6 +55,13 @@ class CursorOverlay:
 
     def _run(self):
         try:
+            self._body()
+        finally:
+            import gc
+            gc.collect()
+
+    def _body(self):
+        try:
             import ctypes
             import tkinter as tk
             from PIL import ImageTk
@@ -130,6 +137,13 @@ class StatusPill:
         self._done.set()
 
     def _run(self):
+        try:
+            self._body()
+        finally:
+            import gc
+            gc.collect()  # free the Tk objects in this thread, so no other thread tears them down
+
+    def _body(self):
         try:
             import ctypes
             import tkinter as tk

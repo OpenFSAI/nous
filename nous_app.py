@@ -457,7 +457,7 @@ class Runner:
             log = UILog(self, entry, LOG_DIR)
             hide = app.prefs.get("workmode", "Hide") == "Hide"
             window_compact(hide=hide)
-            if hide and not plat.IS_MAC:
+            if hide and not plat.IS_MAC and not os.environ.get("NOUS_FAKE"):
                 def pill_text():
                     for st in reversed(entry["steps"][-8:]):
                         if st["k"] == "act":
