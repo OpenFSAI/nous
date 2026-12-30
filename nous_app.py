@@ -24,7 +24,7 @@ from urllib.parse import urlparse, parse_qs
 APP_DIR = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, APP_DIR)
 
-VERSION = "0.6"
+VERSION = "0.7"
 UPDATE_REPO = os.environ.get("NOUS_UPDATE_REPO", "OpenFSAI/nous")  # GitHub repo whose latest release is checked
 
 
@@ -48,7 +48,8 @@ if sys.stdout is None or sys.stderr is None:  # started with pythonw: no console
     sys.stderr = sys.stderr or _f
 
 import settings as st  # noqa: E402
-from cursor_overlay import CursorOverlay, StatusPill  # noqa: E402
+from cursor_overlay import CursorOverlay, StatusPill, restore_system_cursor  # noqa: E402
+restore_system_cursor()  # in case a crash once left the pointer hidden
 import legal  # noqa: E402
 import persona  # noqa: E402
 import chat_import  # noqa: E402
@@ -63,7 +64,7 @@ DEFAULT_PERM = {"files": "Ask first", "del": "Ask first", "web": "Ask first",
 DEFAULT_PREFS = {
     "name": "", "callme": "", "theme": "Light", "accent": "#0B6E5E", "textsize": "Medium",
     "greeting": "Time of day", "recent": True, "about": "", "voiceIn": True, "autosend": True,
-    "model": "Fast", "effort": "Low", "limit": 3, "cursor": True, "workmode": "Hide", "daily": None, "hist": True, "shots": False,
+    "model": "Fast", "effort": "Low", "limit": 3, "cursor": True, "workmode": "Hide", "voiceName": "", "daily": None, "hist": True, "shots": False,
     "setup_done": False, "terms": "", "perm": dict(DEFAULT_PERM),
     "persona": dict(persona.DEFAULT), "chatmodel": "Standard", "sidehide": False,
 }
@@ -85,6 +86,7 @@ PREF_CHECKS = {
     "shots": lambda v: isinstance(v, bool),
     "cursor": lambda v: isinstance(v, bool),
     "workmode": lambda v: v in ("Hide", "Box"),
+    "voiceName": lambda v: isinstance(v, str) and len(v) <= 120,
     "effort": lambda v: v in EFFORT_OF,
     "setup_done": lambda v: isinstance(v, bool),
     "terms": lambda v: v == "" or v == legal.LEGAL_VERSION,
@@ -674,6 +676,10 @@ class App:
             lines.append("The user does not allow you to open, create, change or move files. If the task needs that, stop and say so.")
         elif perm["files"] == "Ask first":
             lines.append("Before opening or changing a file or folder the task did not name, call request_approval with kind other.")
+        if perm["web"] != "Never":
+            if chrome_installed():
+                lines.append("Google Chrome is installed on this computer. When the task mentions Google or a Google service (Search, Gmail, Drive, Docs, Maps, YouTube, Calendar), or asks you to search the web without naming a browser, use Google Chrome: open it, and start at google.com or that service. If Chrome is already open, use it.")
+            lines.append("When a task needs a sign-in and the page or Chrome offers a suggested Google account (Continue as ..., the account picker, or a saved sign-in), choose that account. Never type a password or a code yourself. If one is needed, call hand_to_user.")
         if perm["web"] == "Never":
             lines.append("The user does not allow you to use a web browser or visit websites. If the task needs that, stop and say so.")
         elif perm["web"] == "Ask first":
@@ -1759,6 +1765,15 @@ def route(app, path, b):
 
 
 # ----------------------------------------------------------------------------- launching
+
+def chrome_installed():
+    if plat.IS_MAC:
+        return os.path.exists("/Applications/Google Chrome.app")
+    for base in (os.environ.get("ProgramFiles", r"C:\Program Files"), os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"), os.environ.get("LOCALAPPDATA", "")):
+        if base and os.path.exists(os.path.join(base, r"Google\Chrome\Application\chrome.exe")):
+            return True
+    return bool(shutil.which("chrome") or shutil.which("google-chrome"))
+
 
 def find_browser():
     if plat.IS_MAC:
