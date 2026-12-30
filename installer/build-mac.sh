@@ -24,7 +24,7 @@ pyinstaller --noconfirm --clean --windowed --name Nous --icon build/Nous.icns \
   --osx-bundle-identifier com.openfsai.nous --add-data "ui:ui" "${EXTRA[@]}" \
   --hidden-import pynput.keyboard._darwin --hidden-import pynput.mouse._darwin \
   --hidden-import Quartz --hidden-import AppKit --hidden-import Foundation --hidden-import objc \
-  --collect-all pyautogui --collect-all keyring --collect-all certifi --collect-submodules anthropic nous_app.py
+  --collect-all pyautogui --collect-all keyring --collect-all certifi --collect-all webview --hidden-import WebKit --collect-submodules anthropic nous_app.py
 
 PLIST="dist/Nous.app/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string $VERSION" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$PLIST"
