@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Nous</title>
-<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="icon" type="image/png" sizes="256x256" href="/favicon.png"><link rel="icon" type="image/png" sizes="512x512" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{--bg:#fff;--side:#F9F9F9;--text:#0D0D0D;--muted:#6B6B73;--border:#E1E1DB;--soft:#F2F2F2;--btn:#14141A;--btntext:#fff;--hover:#ECECEC;--card:#fff;--accent:#0B6E5E;--warn:#9A5B00;--bad:#B3261E}
@@ -596,7 +596,7 @@ function homeHtml() {
     <div id="chatView">
       <div class="chmain"><div class="chhead"><span id="chHeadLogo"></span><b id="chTitle">Nous Chat</b><span class="sp"></span><button class="btn small" id="chNew" type="button">+ New chat</button></div>
         <div class="chscroll" id="chScroll"><div class="chmsgs" id="chMsgs"></div></div>
-        <div class="chdock"><div style="width:760px;max-width:100%"><div class="cerr" id="chErr"></div><div class="chfiles" id="chFiles"></div><div class="chbar" id="chBar"><button type="button" class="attbtn" id="chAttach" aria-label="Attach a photo or file" title="Attach a photo, PDF or text file">${ICON_CLIP}</button><input type="file" id="chFile" multiple hidden accept="image/*,.pdf,.txt,.md,.csv,.json,.html,.css,.js,.ts,.py,.java,.c,.cpp,.cs,.go,.rs,.rb,.php,.sh,.sql,.xml,.yaml,.yml,.log"><textarea id="chIn" rows="1" placeholder="Message Nous Chat" aria-label="Message"></textarea><div class="effort cheffort"><button type="button" id="chModelBtn" aria-label="Effort"><span style="color:var(--muted);font-weight:500">Effort</span> <span id="chModel">Medium</span>${CHEV}</button></div><button class="rbtn dark" id="chSend" aria-label="Send">${ICON_SEND}</button></div></div></div></div></div>
+        <div class="chdock"><div style="width:760px;max-width:100%"><div class="cerr" id="chErr"></div><div class="chfiles" id="chFiles"></div><div class="chbar" id="chBar"><button type="button" class="attbtn" id="chAttach" aria-label="Attach a photo or file" title="Attach a photo, PDF or text file">${ICON_CLIP}</button><input type="file" id="chFile" multiple hidden accept="image/*,.pdf,.txt,.md,.csv,.json,.html,.css,.js,.ts,.py,.java,.c,.cpp,.cs,.go,.rs,.rb,.php,.sh,.sql,.xml,.yaml,.yml,.log"><textarea id="chIn" rows="1" placeholder="Message Nous Chat" aria-label="Message"></textarea><div class="effort cheffort"><button type="button" id="chModelBtn" aria-label="Effort"><span style="color:var(--muted);font-weight:500">Effort</span> <span id="chModel">Medium</span>${CHEV}</button></div><button type="button" class="rbtn" id="chVoice" aria-label="Voice chat" title="Voice chat: talk, and Nous talks back">${ICON_WAVE}</button><button class="rbtn dark" id="chSend" aria-label="Send">${ICON_SEND}</button></div></div></div></div></div>
   </main></div>`;
 }
 function bindHome() {
@@ -826,6 +826,7 @@ function panel() {
       row('Name', '', `<input class="inp" data-inp="name" value="${esc(p.name)}" aria-label="Name" maxlength="60" placeholder="Optional">`),
       row('Model', '', `<div class="info"><b style="color:var(--text);font-size:16px">Nous 1.1</b></div>`),
       row('Nous 1.1 mode', 'Fast is cheapest. Standard costs about 20x more, Best about 80x.', seg('model', [['Fast', 'Fast'], ['Standard', 'Standard'], ['Best', 'Best']], p.model)),
+      row('Nous voice', 'Used in voice chat.', `<select class="inp" aria-label="Nous voice" style="max-width:240px" onchange="setPref({voiceName:this.value})"><option value="">Automatic</option>${((window.speechSynthesis && speechSynthesis.getVoices()) || []).filter((v) => /^en[-_]/i.test(v.lang)).map((v) => `<option value="${esc(v.name)}" ${p.voiceName === v.name ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>`),
       row('While Nous works', 'Hide the window, or keep a small box. Ctrl + Alt + Q always stops it.', seg('workmode', [['Hide window', 'Hide'], ['Small box', 'Box']], p.workmode || 'Hide')),
       S.hosted ? row('Account', esc((S.account && S.account.email) || ''), `<button class="btn small" id="disc">Log out</button>`)
         : row('Anthropic key', S.key_protected ? 'Encrypted.' : 'Saved on this computer.', `<button class="btn small" id="disc">Disconnect</button>`)
@@ -952,6 +953,8 @@ function pinBox(mode) {
 
 /* ---------- v0.4: tabs bar, credits ring, Nous Chat, personality ---------- */
 const ICON_SIDEBAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>';
+const ICON_BUBBLE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.4-4.3A7.5 7.5 0 1 1 20 11.5z"/></svg>';
+const ICON_WAVE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>';
 const ICON_DOTS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';
 const ICON_FOLDER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
 const ICON_PINSM = '<svg class="pinmark" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3z"/></svg>';
@@ -1066,7 +1069,7 @@ function projMenu(btn, pid) {
 
 /* ----- sidebar content: one list, tasks and chats together ----- */
 function sideRow(i, sel) {
-  return `<div class="hrow"><button class="hist ${sel ? 'on' : ''}" data-k="${esc(i.key)}" title="${esc(i.label)}">${i.kind === 'chat' ? `<span class="ci">${nousMark(16)}</span>` : ''}${i.pin && !i.arch ? ICON_PINSM : ''}${esc(i.label)}</button><button class="more" data-more="${esc(i.key)}" aria-label="Options" title="Options">${ICON_DOTS}</button></div>`;
+  return `<div class="hrow"><button class="hist ${sel ? 'on' : ''}" data-k="${esc(i.key)}" title="${esc(i.label)}">${i.kind === 'chat' ? `<span class="ci">${ICON_BUBBLE}</span>` : ''}${i.pin && !i.arch ? ICON_PINSM : ''}${esc(i.label)}</button><button class="more" data-more="${esc(i.key)}" aria-label="Options" title="Options">${ICON_DOTS}</button></div>`;
 }
 function renderSide(seen, latest) {
   const ttl = new Map(), hay = new Map();
@@ -1382,6 +1385,7 @@ function renderChat(force) {
   }
   $('chErr').textContent = err; $('chSend').disabled = false; $('chSend').innerHTML = busy ? ICON_STOP : ICON_SEND; $('chSend').setAttribute('aria-label', busy ? 'Stop' : 'Send');
   if (near || force || busy) sc.scrollTop = sc.scrollHeight;
+  vcAfterRender(busy, msgs);
 }
 let pendingFiles = [];  // { id, name, kind, mime, thumb }
 let uploading = 0;
@@ -1416,6 +1420,53 @@ async function addFiles(list) {
     uploading--; paintFiles();
   }
 }
+// ---- voice chat: you talk, Nous answers out loud in its own voice, then listens again
+let voiceChat = false, vcRec = null, vcWasBusy = false, vcSpeaking = false;
+function nousVoice() {
+  const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
+  const want = S.prefs.voiceName;
+  if (want) { const v = vs.find((x) => x.name === want); if (v) return v; }
+  const en = vs.filter((x) => /^en[-_]/i.test(x.lang));
+  const rank = (v) => (/natural/i.test(v.name) ? 0 : /online/i.test(v.name) ? 1 : /aria|jenny|guy|libby|sonia/i.test(v.name) ? 2 : /google/i.test(v.name) ? 3 : 4) + (/^en[-_]US/i.test(v.lang) ? 0 : 0.5);
+  return en.sort((a, b) => rank(a) - rank(b))[0] || vs[0] || null;
+}
+function speakable(t) {
+  return String(t).replace(/```[\s\S]*?```/g, ' I put the code on screen. ').replace(/`([^`]*)`/g, '$1').replace(/https?:\/\/\S+/g, 'a link').replace(/[*_#>~|]/g, '').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim().slice(0, 1800);
+}
+function speak(text, done) {
+  if (!window.speechSynthesis || !text) return done && done();
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text), v = nousVoice();
+  if (v) { u.voice = v; u.lang = v.lang; }
+  u.rate = 1.03; u.pitch = 1;
+  u.onend = u.onerror = () => { vcSpeaking = false; done && done(); };
+  vcSpeaking = true; speechSynthesis.speak(u);
+}
+function vcListen() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!voiceChat || !SR || vcSpeaking || (S.chat || {}).busy) return;
+  let got = '';
+  vcRec = new SR(); vcRec.lang = 'en-US'; vcRec.interimResults = true; vcRec.continuous = false;
+  vcRec.onresult = (e) => { let t = ''; for (const r of e.results) t += r[0].transcript; $('chIn').value = t; got = e.results[e.results.length - 1].isFinal ? t : ''; };
+  vcRec.onerror = (e) => { if (e.error === 'not-allowed') { toast('Allow the microphone for this window to use voice.'); setVoiceChat(false); } };
+  vcRec.onend = () => { if (!voiceChat) return; if (got) sendChat(got); else setTimeout(vcListen, 400); };
+  try { vcRec.start(); } catch (e) { setTimeout(vcListen, 600); }
+}
+function setVoiceChat(on) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (on && (!SR || !window.speechSynthesis)) { toast('Voice is not available in this window.'); on = false; }
+  voiceChat = on; const b = $('chVoice'); if (b) b.classList.toggle('live', on);
+  if (!on) { try { vcRec && vcRec.abort(); } catch (e) {} if (window.speechSynthesis) speechSynthesis.cancel(); vcSpeaking = false; if ($('chIn')) $('chIn').placeholder = 'Message Nous Chat'; }
+  else { if ($('chIn')) $('chIn').placeholder = 'Listening...'; vcListen(); }
+}
+function vcAfterRender(busy, msgs) {
+  if (voiceChat && vcWasBusy && !busy) {
+    const last = msgs[msgs.length - 1];
+    if (last && last.role !== 'user') speak(speakable(last.content), () => setTimeout(vcListen, 300));
+    else setTimeout(vcListen, 300);
+  }
+  vcWasBusy = busy;
+}
 async function sendChat(text) {
   const inp = $('chIn'); text = (text || inp.value).trim(); if (!text && !pendingFiles.length) return;
   if ((S.chat || {}).busy) return toast('Nous Chat is still answering.');
@@ -1427,6 +1478,7 @@ async function sendChat(text) {
 }
 function bindChat() {
   $('chSend').onclick = () => { if ((S.chat || {}).busy === chatId) api('/api/chat_stop', {}); else sendChat(); };
+  $('chVoice').onclick = () => setVoiceChat(!voiceChat);
   $('chAttach').onclick = () => $('chFile').click();
   $('chFile').onchange = (e) => { addFiles(e.target.files); e.target.value = ''; };
   $('chFiles').onclick = (e) => { const b = e.target.closest('[data-rmf]'); if (b) { pendingFiles.splice(+b.dataset.rmf, 1); paintFiles(); } };
