@@ -1,4 +1,4 @@
-"""A black-and-silver pointer with the OpenFSAI mark beside it, drawn over the real cursor while Nous works.
+"""A sharp black dart pointer with a white outline, drawn over the real cursor while Nous works.
 Click-through (never takes a click), always on top. Windows only; quietly does nothing if anything is missing."""
 import os
 import threading
@@ -7,31 +7,36 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 KEY = (1, 1, 1)  # colour that becomes see-through
 
 
-def build_image(scale=4, ui=1.0):
-    """Returns a PIL image: arrow with its tip at (PAD, PAD), logo badge to the right."""
+DART = [(4, 4), (22, 12.5), (12.8, 15.2), (10.8, 25)]  # the "dart" pointer; its tip is at (4, 4)
+
+
+def build_image(scale=8, ui=1.0):
+    """Returns (PIL image, hotspot offset). A black dart with a white outline, no logo, drawn big and shrunk
+    so its edges stay sharp. The outer edge is cut hard (no blend with the see-through colour) so no dark halo shows."""
     from PIL import Image, ImageDraw
-    S = scale
-    W, H, PAD = 74, 44, 4
-    img = Image.new("RGB", (W * S, H * S), KEY)
-    d = ImageDraw.Draw(img)
-    arrow = [(0, 0), (0, 18), (4.6, 13.8), (7.8, 21), (10.6, 19.8), (7.6, 12.8), (13.5, 12.6)]
-    pts = [((x + PAD) * S, (y + PAD) * S) for x, y in arrow]
-    d.polygon(pts, fill=(192, 196, 204), outline=(192, 196, 204))
-    d.line(pts + [pts[0]], fill=(192, 196, 204), width=int(2.6 * S), joint="curve")
-    inner = [((x * 0.8 + 1.6 + PAD) * S, (y * 0.8 + 2.0 + PAD) * S) for x, y in arrow]
-    d.polygon(inner, fill=(14, 14, 18))
-    # logo badge: silver disc with the black mark
-    cx, cy, r = 38 + PAD, 17 + PAD + 8, 14
-    d.ellipse([(cx - r) * S, (cy - r) * S, (cx + r) * S, (cy + r) * S], fill=(192, 196, 204))
-    d.ellipse([(cx - r + 1.6) * S, (cy - r + 1.6) * S, (cx + r - 1.6) * S, (cy + r - 1.6) * S], fill=(228, 230, 235))
-    try:
-        mark = Image.open(os.path.join(HERE, "ui", "mark.png")).convert("RGBA")
-        side = int(19 * S)
-        mark = mark.resize((int(side * mark.width / mark.height), side), Image.LANCZOS)
-        img.paste(mark, (int((cx - mark.width / S / 2) * S), int((cy - side / S / 2) * S)), mark)
-    except Exception:
-        pass
-    return img.resize((max(1, round(W * ui)), max(1, round(H * ui))), Image.LANCZOS), round(PAD * ui)
+    W = H = 28
+    px = max(1.0, ui) * 1.25  # device pixels per design unit
+    out_w, out_h = max(1, round(W * px)), max(1, round(H * px))
+    S = scale * px
+    big = Image.new("RGBA", (round(W * S), round(H * S)), (0, 0, 0, 0))
+    d = ImageDraw.Draw(big)
+    pts = [(x * S, y * S) for x, y in DART]
+    d.polygon(pts, fill=(255, 255, 255, 255))
+    d.line(pts + [pts[0]], fill=(255, 255, 255, 255), width=round(3.2 * S), joint="curve")
+    for x, y in pts:  # round the outline corners
+        r = 1.6 * S
+        d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 255, 255, 255))
+    d.polygon(pts, fill=(11, 11, 13, 255))
+    d.line(pts + [pts[0]], fill=(11, 11, 13, 255), width=round(0.6 * S), joint="curve")
+    small = big.resize((out_w, out_h), Image.LANCZOS)
+    img = Image.new("RGB", (out_w, out_h), KEY)
+    sp, ip = small.load(), img.load()
+    for yy in range(out_h):
+        for xx in range(out_w):
+            r_, g_, b_, a_ = sp[xx, yy]
+            if a_ >= 128:  # keep the colour of the pixel, cut the edge hard
+                ip[xx, yy] = (r_, g_, b_)
+    return img, round(DART[0][0] * px)
 
 
 class CursorOverlay:

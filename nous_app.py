@@ -24,7 +24,7 @@ from urllib.parse import urlparse, parse_qs
 APP_DIR = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, APP_DIR)
 
-VERSION = "0.4"
+VERSION = "0.5"
 UPDATE_REPO = os.environ.get("NOUS_UPDATE_REPO", "OpenFSAI/nous")  # GitHub repo whose latest release is checked
 
 
@@ -63,7 +63,7 @@ DEFAULT_PERM = {"files": "Ask first", "del": "Ask first", "web": "Ask first",
 DEFAULT_PREFS = {
     "name": "", "callme": "", "theme": "Light", "accent": "#0B6E5E", "textsize": "Medium",
     "greeting": "Time of day", "recent": True, "about": "", "voiceIn": True, "autosend": True,
-    "model": "Fast", "effort": "Low", "limit": 3, "cursor": True, "daily": None, "hist": True, "shots": False,
+    "model": "Fast", "effort": "Low", "limit": 3, "cursor": True, "workmode": "Hide", "daily": None, "hist": True, "shots": False,
     "setup_done": False, "terms": "", "perm": dict(DEFAULT_PERM),
     "persona": dict(persona.DEFAULT), "chatmodel": "Standard", "sidehide": False,
 }
@@ -84,6 +84,7 @@ PREF_CHECKS = {
     "hist": lambda v: isinstance(v, bool),
     "shots": lambda v: isinstance(v, bool),
     "cursor": lambda v: isinstance(v, bool),
+    "workmode": lambda v: v in ("Hide", "Box"),
     "effort": lambda v: v in EFFORT_OF,
     "setup_done": lambda v: isinstance(v, bool),
     "terms": lambda v: v == "" or v == legal.LEGAL_VERSION,
@@ -230,14 +231,18 @@ def _place(hwnd, w, h, corner, topmost):
     u.SetWindowPos(hwnd, wt.HWND(-1 if topmost else -2), x, y, w, h, 0x0040)
 
 
-def window_compact(tall=False):
-    """While a task runs: shrink Nous to a small always-on-top box in the corner."""
+def window_compact(tall=False, hide=False):
+    """While a task runs: get Nous out of the way. hide=True minimizes the window (the Windows default);
+    otherwise it shrinks to a small always-on-top box in the corner. A question for the user always uses the box."""
     if plat.IS_MAC:
         return plat.mac_place(440, 210 if tall else 130, True)
     try:
         h = _find_window()
         if h:
-            _place(h, 440, 210 if tall else 130, True, True)
+            if hide and not tall:
+                ctypes.windll.user32.ShowWindow(h, 6)  # SW_MINIMIZE
+            else:
+                _place(h, 440, 210 if tall else 130, True, True)
     except Exception:
         pass
 
@@ -298,7 +303,7 @@ def friendly_error(e: Exception) -> str:
     low = msg.lower()
     if HOSTED:
         if "out of credits" in low or "402" in low or "billing" in low:
-            return "You are out of credits. Add credits in Settings, Usage, then try again."
+            return "You are out of credits. Tap your credits at the bottom left to add more, then try again."
         if "daily limit" in low:
             return "You reached the daily limit on your account. It resets within 24 hours."
         if "log in again" in low or "authentication" in low or "401" in low:
@@ -395,7 +400,7 @@ class Runner:
             if self.task and self.task["status"] == "waiting":
                 self.task["status"] = "working"
         if not self.stop.is_set():
-            window_compact()
+            window_compact(hide=self.app.prefs.get("workmode", "Hide") == "Hide")
             time.sleep(0.6)
         return ans
 
@@ -449,7 +454,7 @@ class Runner:
         status = "error"
         try:
             log = UILog(self, entry, LOG_DIR)
-            window_compact()
+            window_compact(hide=app.prefs.get("workmode", "Hide") == "Hide")
             if app.prefs.get("cursor", True):
                 overlay = CursorOverlay()
                 overlay.start()
@@ -649,7 +654,7 @@ class App:
 
     def system_extra(self):
         p, perm = self.prefs, self.prefs["perm"]
-        lines = ["While you work, a small Nous status box sits in the bottom-right corner of the screen. It is not part of the task. Never click, drag, move, resize or close it, and do not describe it. A black and silver pointer with a round logo beside it is Nous's own marker for where your mouse is; ignore the logo."]
+        lines = ["While you work, a small Nous status box sits in the bottom-right corner of the screen. It is not part of the task. Never click, drag, move, resize or close it, and do not describe it. A black pointer with a white outline is Nous's own marker for where your mouse is; ignore it."]
         who = p["callme"] or p["name"].split(" ")[0] if p["name"] else p["callme"]
         if who:
             lines.append(f"The user's name is {who}.")
@@ -1674,7 +1679,7 @@ def route(app, path, b):
         if daily is not None and app.spent_today() >= daily:
             return 200, {"ok": False, "error": f"You reached your ${daily} daily limit. Change it in Settings, Usage."}
         if HOSTED and app.account and not os.environ.get("NOUS_FAKE") and float(app.account.get("balance_usd", 0)) < 0.05:
-            return 200, {"ok": False, "error": "You are out of credits. Add credits in Settings, Usage, then try again."}
+            return 200, {"ok": False, "error": "You are out of credits. Tap your credits at the bottom left to add more, then try again."}
         cid, err = app.chat_send(str(b.get("id", "")), b.get("text", ""), b.get("atts"))
         return 200, ({"ok": True, "id": cid} if cid else {"ok": False, "error": err})
     if path == "/api/chat_stop":
