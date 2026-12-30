@@ -60,7 +60,15 @@ jobs:
           files: release/Nous-Setup.exe
 
   mac:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest
+            artifact: Nous-Mac-AppleSilicon
+          - runner: macos-15-intel
+            artifact: Nous-Mac-Intel
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -98,5 +106,5 @@ jobs:
           echo "Nous.app is up and refuses requests without its token."
       - uses: actions/upload-artifact@v4
         with:
-          name: Nous-Mac
+          name: ${{ matrix.artifact }}
           path: release/*.dmg
