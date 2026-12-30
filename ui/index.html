@@ -884,7 +884,10 @@ function panel() {
       row('How Nous sees your screen', 'Screenshots go to the AI while a task runs.', ''),
       row('Save my task history', 'Stored on this computer.', tog('hist', p.hist)),
       row('Keep screenshots from finished tasks', 'Off: deleted when a task ends.', tog('shots', p.shots)),
-      row('Task history', '', `<button class="btn small" id="clear">Clear history</button>`)
+      row('Task history', '', `<button class="btn small" id="clear">Clear history</button>`),
+      row('Learn from my tasks', 'After a task, Nous may save a short tip about how to use an app. Tips stay on this computer and never hold personal details.', tog('learn', p.learn)),
+      row('Tips Nous has learned', S.lessons && S.lessons.length ? S.lessons.length + ' saved. Delete any you do not want.' : 'None yet.', S.lessons && S.lessons.length ? `<button class="btn small" id="lessonsClear">Clear all</button>` : ''),
+      (S.lessons || []).map((l) => row(esc(l.text), '', `<button class="btn small" data-ld="${esc(l.id)}">Delete</button>`)).join('')
     ].join('');
     case 'About': return [
       row('Model', '', `<div class="info"><b style="color:var(--text)">Nous 1.2</b></div>`),
@@ -930,6 +933,8 @@ function renderPanel() {
   on('logs', async () => { const r = await api('/api/open_logs', {}); if (!r.ok) toast(r.error || 'Could not open the folder.'); });
   on('clear', () => confirmBox('Clear your task history?', 'This also deletes the activity log. It cannot be undone.', 'Clear', async () => {
     const r = await api('/api/clear_history', {}); if (!r.ok) return toast(r.error); S = await api('/api/state'); showCurrent = false; viewed = null; toast('History cleared.'); }));
+  body.querySelectorAll('[data-ld]').forEach((b) => b.onclick = async () => { await api('/api/lesson_delete', { id: b.dataset.ld }); S = await api('/api/state'); renderPanel(); });
+  on('lessonsClear', () => confirmBox('Clear all learned tips?', 'Nous will start fresh. It cannot be undone.', 'Clear', async () => { await api('/api/lessons_clear', {}); S = await api('/api/state'); renderPanel(); toast('Tips cleared.'); }));
   on('pinset', () => pinBox('set'));
   on('pinchg', () => pinBox('change'));
   on('pinrm', () => pinBox('remove'));
