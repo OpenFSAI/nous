@@ -51,11 +51,12 @@ def build_dart(ui=1.0, scale=8):
     return big.resize((out_w, out_h), Image.LANCZOS), round(DART[0][0] * px)
 
 
-def build_spinner_frames(ui=1.0, size=76, frames=48):
-    """The Nous logo with a soft shadow, turned a little more in each picture, drawn big and shrunk (very sharp)."""
+def build_pulse_frames(ui=1.0, size=70, frames=36):
+    """The Nous logo with a soft shadow, beating like a heart (two quick pulses, then a rest). Drawn big and shrunk."""
+    import math
     from PIL import Image, ImageFilter
     n = round(size * ui)
-    pad = round(n * 0.22)
+    pad = round(n * 0.30)
     full = n + 2 * pad
     S = 3
     mk = Image.open(os.path.join(HERE, "ui", "mark-white.png")).convert("RGBA")
@@ -63,16 +64,23 @@ def build_spinner_frames(ui=1.0, size=76, frames=48):
     base = Image.new("RGBA", (full * S, full * S), (0, 0, 0, 0))
     ox, oy = (full * S - mk.width) // 2, (full * S - mk.height) // 2
     shadow = Image.new("RGBA", base.size, (0, 0, 0, 0))
-    black = Image.new("RGBA", mk.size, (0, 0, 0, 255))
-    shadow.paste(black, (ox, oy + round(2 * S * ui)), mk)
+    shadow.paste(Image.new("RGBA", mk.size, (0, 0, 0, 255)), (ox, oy + round(2 * S * ui)), mk)
     shadow = shadow.filter(ImageFilter.GaussianBlur(radius=3.2 * S * ui))
     shadow.putalpha(shadow.split()[3].point(lambda a: int(a * 0.75)))
     base.alpha_composite(shadow)
     base.alpha_composite(mk, (ox, oy))
+
+    def beat(t):  # t in 0..1: a strong pulse, a softer second one, then a rest
+        g = lambda c, w: math.exp(-((t - c) / w) ** 2)
+        return 1.0 + 0.17 * g(0.10, 0.055) + 0.11 * g(0.27, 0.05)
     out = []
     for k in range(frames):
-        im = base.rotate(-360.0 * k / frames, resample=Image.BICUBIC)
-        out.append(im.resize((full, full), Image.LANCZOS))
+        sc = beat(k / frames)
+        sz = max(8, round(full * S * sc))
+        im = base.resize((sz, sz), Image.LANCZOS)
+        canvas = Image.new("RGBA", base.size, (0, 0, 0, 0))
+        canvas.alpha_composite(im, ((base.width - sz) // 2, (base.height - sz) // 2)) if sz <= base.width else canvas.alpha_composite(im.crop(((sz - base.width) // 2, (sz - base.height) // 2, (sz + base.width) // 2, (sz + base.height) // 2)), (0, 0))
+        out.append(canvas.resize((full, full), Image.LANCZOS))
     return out
 
 
@@ -283,7 +291,7 @@ class CursorOverlay:
 # ----------------------------------------------------------------------------- the logo at the top
 
 class StatusPill:
-    """The Nous logo, turning slowly at the top centre of the screen while Nous works. Click it to stop.
+    """The Nous logo, beating gently at the top centre of the screen while Nous works. Click it to stop.
     (Name kept from an earlier design; get_text is not shown any more.)"""
 
     def __init__(self, get_text, on_stop):
@@ -309,7 +317,7 @@ class StatusPill:
 
     def _body(self):
         ui = _dpi_scale()
-        frames = [prep(f) for f in build_spinner_frames(ui)]
+        frames = [prep(f) for f in build_pulse_frames(ui)]
         w = frames[0][0]
         root, hwnd = make_host(False)
         sw = root.winfo_screenwidth()
@@ -337,7 +345,7 @@ class StatusPill:
                     root.attributes("-topmost", True)
             except Exception:
                 pass
-            root.after(33, tick)
+            root.after(38, tick)
 
         tick()
         root.mainloop()

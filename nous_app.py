@@ -24,7 +24,7 @@ from urllib.parse import urlparse, parse_qs
 APP_DIR = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, APP_DIR)
 
-VERSION = "0.8"
+VERSION = "0.9"
 UPDATE_REPO = os.environ.get("NOUS_UPDATE_REPO", "OpenFSAI/nous")  # GitHub repo whose latest release is checked
 
 
@@ -432,6 +432,14 @@ class Runner:
             if self._prompt_ev:
                 self._prompt_ev.set()
 
+        def rescue():  # if the task is slow to end (a model call in flight), still give the user their screen back
+            try:
+                restore_system_cursor()
+                window_full()
+            except Exception:
+                pass
+        threading.Timer(2.5, rescue).start()
+
     def running(self):
         return bool(self.thread and self.thread.is_alive())
 
@@ -481,7 +489,7 @@ class Runner:
                 if not key:
                     raise RuntimeError("No key is connected.")
                 s = app.build_settings()
-                client = anthropic.Anthropic(api_key=key, base_url=SERVER_URL) if HOSTED else anthropic.Anthropic(api_key=key)
+                client = anthropic.Anthropic(api_key=key, base_url=SERVER_URL, timeout=75.0) if HOSTED else anthropic.Anthropic(api_key=key, timeout=75.0)
                 if HOSTED:
                     app.refresh_account()
                 status = run_task(entry["text"], s, client, Executor(), log, self.stop,
@@ -492,29 +500,36 @@ class Runner:
             if log:
                 log.event("app_error", error=str(e))
         finally:
-            if HOSTED:
+            def safe(fn, *a):
                 try:
-                    app.refresh_account()
+                    return fn(*a)
                 except Exception:
                     pass
-            with self.lock:
-                if self.stop.is_set() and status not in ("error",):
-                    status = "stopped"
-                steps = entry["steps"]
-                if status == "done" and steps and steps[-1]["k"] == "say":
-                    entry["answer"] = steps.pop()["t"]
+            if HOSTED:
+                safe(app.refresh_account)
+            try:
+                with self.lock:
+                    if self.stop.is_set() and status not in ("error",):
+                        status = "stopped"
+                    steps = entry["steps"]
+                    if status == "done" and steps and steps[-1]["k"] == "say":
+                        entry["answer"] = steps.pop()["t"]
+                    entry["status"] = status
+                    self.prompt = None
+            except Exception:
                 entry["status"] = status
-                self.prompt = None
             if log and not app.prefs["shots"]:
-                self._delete_screenshots(log.dir)
+                safe(self._delete_screenshots, log.dir)
             if overlay:
-                overlay.stop()
+                safe(overlay.stop)
             if pill:
-                pill.stop()
-            app.remember_turn(entry)
-            app.save_history(entry)
-            app.add_usage(entry.get("cost", 0.0), entry.get("tokens"), "task")
-            window_full()
+                safe(pill.stop)
+            safe(restore_system_cursor)  # the real pointer always comes back
+            safe(app.remember_turn, entry)
+            safe(app.save_history, entry)
+            safe(app.add_usage, entry.get("cost", 0.0), entry.get("tokens"), "task")
+            safe(window_full)
+            threading.Timer(1.2, lambda: safe(window_full)).start()  # a second try, in case the window was still settling
 
     @staticmethod
     def _delete_screenshots(folder):
@@ -1795,6 +1810,36 @@ def find_browser():
     return None
 
 
+def set_window_icon():
+    """Gives the app window (and its taskbar button) the sharp Nous icon straight from the .ico, so Windows never has to
+    scale up a small favicon."""
+    if os.name != "nt" or plat.IS_MAC:
+        return
+    ico = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui", "nous.ico")
+    if not os.path.exists(ico):
+        return
+    import ctypes
+    u = ctypes.windll.user32
+    u.LoadImageW.restype = ctypes.c_void_p
+    u.SendMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_void_p]
+
+    def work():
+        for _ in range(40):
+            h = _find_window()
+            if h:
+                try:
+                    big = u.LoadImageW(None, ico, 1, 256, 256, 0x10)    # IMAGE_ICON, LR_LOADFROMFILE
+                    small = u.LoadImageW(None, ico, 1, 32, 32, 0x10)
+                    if big and small:
+                        u.SendMessageW(ctypes.c_void_p(h), 0x80, ctypes.c_void_p(1), ctypes.c_void_p(big))    # WM_SETICON, ICON_BIG
+                        u.SendMessageW(ctypes.c_void_p(h), 0x80, ctypes.c_void_p(0), ctypes.c_void_p(small))  # ICON_SMALL
+                        return
+                except Exception:
+                    return
+            time.sleep(0.5)
+    threading.Thread(target=work, daemon=True).start()
+
+
 def open_window(url):
     exe = find_browser()
     if exe and not os.environ.get("NOUS_NO_WINDOW"):
@@ -1837,6 +1882,7 @@ def main():
     if not os.environ.get("NOUS_FAKE") and not os.environ.get("NOUS_NO_UPDATE_CHECK"):
         threading.Thread(target=check_update, args=(app,), daemon=True).start()
     open_window(url)
+    set_window_icon()
     quiet_for = 150
     while True:  # quit when the window has been closed for a while and no task is running
         time.sleep(2)
