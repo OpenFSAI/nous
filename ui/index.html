@@ -11,7 +11,8 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(760px 560px at 8% 6%,rgba(11,110,94,.22),transparent 62%),radial-gradient(820px 620px at 96% 92%,rgba(70,110,255,.20),transparent 60%),radial-gradient(600px 460px at 70% 8%,rgba(255,140,90,.12),transparent 60%),var(--bg)}
-body{font-family:Inter,"Segoe UI",system-ui,sans-serif;background:transparent;color:var(--text);font-size:15px;overflow:hidden}
+@font-face{font-family:"Plus Jakarta Sans";src:url(/font.woff2) format("woff2");font-weight:200 800;font-display:swap}
+body{font-family:"Plus Jakarta Sans",Inter,"Segoe UI",system-ui,sans-serif;background:transparent;color:var(--text);font-size:15px;overflow:hidden}
 button{font-family:inherit;color:inherit;cursor:pointer}
 input,textarea{font-family:inherit;color:var(--text);background:var(--bg)}
 .bar textarea,.bar input,.chbar textarea,.chbar input{background:transparent}
