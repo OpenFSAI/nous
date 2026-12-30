@@ -6,20 +6,22 @@
 <link rel="icon" type="image/png" sizes="256x256" href="/favicon.png"><link rel="icon" type="image/png" sizes="512x512" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-:root{--bg:#fff;--side:#F9F9F9;--text:#0D0D0D;--muted:#6B6B73;--border:#E1E1DB;--soft:#F2F2F2;--btn:#14141A;--btntext:#fff;--hover:#ECECEC;--card:#fff;--accent:#0B6E5E;--warn:#9A5B00;--bad:#B3261E}
-[data-theme=dark]{--bg:#17171A;--side:#1E1E22;--text:#F2F2F2;--muted:#A0A0A8;--border:#34343A;--soft:#2A2A2F;--btn:#F2F2F2;--btntext:#17171A;--hover:#2A2A2F;--card:#1E1E22;--warn:#E0A84A;--bad:#F2877F}
+:root{--bg:#fff;--glass:rgba(250,250,250,.52);--glassbar:rgba(255,255,255,.55);--side:#F9F9F9;--text:#0D0D0D;--muted:#6B6B73;--border:#E1E1DB;--soft:#F2F2F2;--btn:#14141A;--btntext:#fff;--hover:#ECECEC;--card:#fff;--accent:#0B6E5E;--warn:#9A5B00;--bad:#B3261E}
+[data-theme=dark]{--bg:#17171A;--glass:rgba(30,30,34,.5);--glassbar:rgba(40,40,46,.5);--side:#1E1E22;--text:#F2F2F2;--muted:#A0A0A8;--border:#34343A;--soft:#2A2A2F;--btn:#F2F2F2;--btntext:#17171A;--hover:#2A2A2F;--card:#1E1E22;--warn:#E0A84A;--bad:#F2877F}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{font-family:Inter,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:15px;overflow:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(760px 560px at 8% 6%,rgba(11,110,94,.22),transparent 62%),radial-gradient(820px 620px at 96% 92%,rgba(70,110,255,.20),transparent 60%),radial-gradient(600px 460px at 70% 8%,rgba(255,140,90,.12),transparent 60%),var(--bg)}
+body{font-family:Inter,"Segoe UI",system-ui,sans-serif;background:transparent;color:var(--text);font-size:15px;overflow:hidden}
 button{font-family:inherit;color:inherit;cursor:pointer}
 input,textarea{font-family:inherit;color:var(--text);background:var(--bg)}
+.bar textarea,.bar input,.chbar textarea,.chbar input{background:transparent}
 input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hidden{display:none!important}
 .logo{height:32px;width:auto;display:block;align-self:flex-start}
 #root{height:100%}
 /* shell */
 .shell{display:flex;height:100%}
-.side{width:260px;flex-shrink:0;background:var(--side);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:16px 12px;gap:12px}
+.side{width:260px;flex-shrink:0;background:var(--glass);-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6);border-right:1px solid rgba(128,128,140,.18);display:flex;flex-direction:column;padding:16px 12px;gap:12px}
 .side .logo{margin:4px 0 6px 8px;height:30px}
 .navbtn{display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;border:0;border-radius:10px;background:transparent;font-size:14px;font-weight:500;text-align:left;width:100%}
 .navbtn:hover{background:var(--hover)}
@@ -72,7 +74,7 @@ input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px soli
 .btn.small{height:34px;padding:0 16px;border-radius:8px;font-size:13px}
 .btn.danger{color:var(--bad);border-color:var(--bad)}
 .btn:disabled{opacity:.5;cursor:default}
-.bar{width:620px;max-width:100%;height:56px;border:1px solid var(--border);border-radius:28px;background:var(--card);box-shadow:0 2px 12px rgba(0,0,0,.08);display:flex;align-items:center;gap:8px;padding:0 10px 0 22px}
+.bar{width:620px;max-width:100%;height:56px;border:1px solid var(--border);border-radius:28px;background:var(--glassbar);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:0 4px 24px rgba(0,0,0,.07);display:flex;align-items:center;gap:8px;padding:0 10px 0 22px}
 .bar input{flex:1;min-width:0;height:36px;border:0;background:transparent;font-size:16px}
 .bar input:focus-visible{outline:none}
 .bar .txt{flex:1;color:var(--muted);font-size:15px}
@@ -308,7 +310,7 @@ select.inp{text-align:left;width:200px;height:34px}
 .svgprev{display:flex;align-items:center;justify-content:center;padding:22px;background:repeating-conic-gradient(#e9e9e9 0 25%,#fff 0 50%) 0 0/16px 16px}
 .svgprev img{max-width:240px;max-height:240px}
 .chdock{padding:0 24px 24px;display:flex;justify-content:center}
-.chbar{width:760px;max-width:100%;display:flex;align-items:flex-end;gap:8px;border:1px solid var(--border);border-radius:24px;padding:8px 8px 8px 18px;background:var(--card)}
+.chbar{width:760px;max-width:100%;display:flex;align-items:flex-end;gap:8px;border:1px solid var(--border);border-radius:24px;padding:8px 8px 8px 18px;background:var(--glassbar);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5)}
 .chbar textarea{flex:1;border:0;outline:0;resize:none;font-size:15px;line-height:1.5;max-height:160px;padding:6px 0;background:transparent}
 .chstart{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:60px 20px 20px}
 .chstart h2{margin:6px 0 0;font-size:30px;letter-spacing:-.02em}
@@ -390,17 +392,26 @@ async function setPref(patch) {
 function newGreeting() {
   const p = S.prefs;
   const who = (p.callme || (p.name || '').split(' ')[0] || '').trim();
-  const h = new Date().getHours();
-  const part = h < 5 ? 'Up late' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-  const n = who ? ', ' + who : '';
+  const d = new Date(), h = d.getHours(), dow = d.getDay(), mo = d.getMonth(), day = d.getDate();
+  const n = who ? ', ' + who : '', w = who ? ' ' + who : '';
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
-  const subs = ['Ready when you are.', 'Say it or type it.', 'One task at a time.'];
   if (p.greeting === 'None') return { g: '', s: '' };
   if (p.greeting === 'Minimal') return { g: 'What should Nous do?', s: '' };
-  const tod = [part + n, 'Welcome back' + n, 'Nice to see you' + n, 'Hello again' + n];
-  const casual = ['Hey' + (who ? ' ' + who : '') + ', good to see you', 'Hi' + (who ? ' ' + who : '') + ', what are we doing today?',
-    'Glad you are here' + n, 'Let us get something done' + n];
-  return { g: pick(p.greeting === 'Casual' ? casual : tod.concat(casual)), s: pick(subs) };
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  let t;
+  if (mo === 11 && day === 31) t = ['Happy New Year\'s Eve' + n, 'Last day of the year' + n + '. Let\'s finish strong'];
+  else if (mo === 0 && day === 1) t = ['Happy New Year' + n, 'New year, fresh start' + n];
+  else if (mo === 11 && day === 25) t = ['Merry Christmas' + n, 'Happy holidays' + n];
+  else if (h < 5) t = ['Still up' + n + '?', 'Late night' + n + '?', 'Burning the midnight oil' + n + '?', 'Night owl hours' + n];
+  else if (h < 12) t = ['Good morning' + n, 'Morning' + n + '. What are we doing?', 'Rise and shine' + n, 'Early start' + n + '? Nice'].concat(
+    dow === 1 ? ['Fresh week' + n, 'Happy Monday' + n] : dow === 5 ? ['Happy Friday' + n, 'Friday morning' + n] : [], dow === 0 || dow === 6 ? ['Good ' + days[dow] + ' morning' + n] : []);
+  else if (h < 17) t = ['Good afternoon' + n, 'Hope your day is going well' + n, 'Afternoon' + n + '. What is next?', 'Hey' + w + ', what can I take off your plate?'].concat(
+    dow === 5 ? ['Almost the weekend' + n] : dow === 3 ? ['Halfway through the week' + n] : []);
+  else if (h < 21) t = ['Good evening' + n, 'Evening' + n + '. What are we finishing?', 'Hope it was a good day' + n, 'Hey' + w + ', wrapping up the day?'].concat(
+    dow === 5 ? ['Friday night' + n + '. Let\'s make it quick'] : []);
+  else t = ['Good evening' + n, 'Winding down' + n + '?', 'Quiet night' + n + '. What do you need?', 'One more thing before bed' + n + '?'];
+  if (p.greeting === 'Casual') t = ['Hey' + w + ', good to see you', 'Hi' + w + ', what are we doing today?', 'Glad you are here' + n, 'Let us get something done' + n];
+  return { g: pick(t), s: '' };
 }
 
 /* ---------- screens ---------- */
@@ -463,7 +474,7 @@ function authHtml() {
   const su = authMode === 'signup';
   return `<div class="page"><div class="body"><div class="narrow">
   <img class="logo" src="${logoSrc()}" alt="OpenFSAI" style="align-self:flex-start;height:36px">
-  <h1>${su ? 'Create your account' : 'Welcome back'}</h1>
+  <h1>${su ? 'Create your account' : 'Log in'}</h1>
   <p>${su ? 'Add credits and pay only for what you use.' : 'Log in to continue.'}</p>
   <input id="em" class="field" type="email" autocomplete="username" spellcheck="false" placeholder="Email">
   <div style="position:relative"><input id="pw" class="field" type="password" style="padding-right:48px" autocomplete="${su ? 'new-password' : 'current-password'}" placeholder="Password">
@@ -582,13 +593,13 @@ function homeHtml() {
   <main class="main" id="mainEl">
     <div id="macPerm"></div>
     <button class="iconbtn showside" id="showSide" title="Show the tabs bar" aria-label="Show the tabs bar">${ICON_SIDEBAR}</button>
-    <div class="idle" id="idle"><div class="hello"><div class="g" id="greet"></div><div class="s" id="sub"></div><div class="tryrow" id="tryRow"><div class="trylab">Try one</div><button type="button" class="trychip" data-try="Open Notepad and type a short shopping list.">Write a shopping list in Notepad</button><button type="button" class="trychip" data-try="Create a folder called Projects on my Desktop.">Make a folder on my Desktop</button><button type="button" class="trychip" data-try="Look at my screen and tell me which apps are open.">What apps are open?</button></div></div></div>
+    <div class="idle" id="idle"><div class="hello"><div class="g" id="greet"></div><div class="s" id="sub"></div></div></div>
     <div class="thread hidden" id="thread"><div id="threadBody"></div></div>
     <div id="credBanner"></div>
     <div class="dock"><div id="promptHost"></div>
       <div class="bar" id="bar"><input id="task" type="text" autocomplete="off" placeholder="What should Nous do?" aria-label="Task">
       <div class="txt hidden" id="barTxt"></div>
-      <div class="mchip" id="modelBox"><button type="button" id="modelBtn" aria-haspopup="true" aria-label="Nous 1.1 mode">Nous 1.1 <span style="color:var(--muted);font-weight:500" id="modelLabel">Fast</span>${CHEV}</button></div>
+      <div class="mchip" id="modelBox"><button type="button" id="modelBtn" aria-haspopup="true" aria-label="Nous 1.2 mode">Nous 1.2 <span style="color:var(--muted);font-weight:500" id="modelLabel">Fast</span>${CHEV}</button></div>
       <div class="effort" id="effortBox"><button type="button" id="effortBtn" aria-haspopup="true" aria-label="Effort"><span id="effortLabel">Medium</span>${CHEV}</button></div>
       <button class="rbtn" id="mic" aria-label="Speak a task" title="Speak a task">${ICON_MIC}</button>
       <button class="rbtn dark" id="send" aria-label="Send task">${ICON_SEND}</button>
@@ -612,7 +623,6 @@ function bindHome() {
   $('goSettings').onclick = () => openSettings('General');
   $('ring').onclick = (e) => { e.stopPropagation(); toggleUpop(); };
   $('send').onclick = sendTask;
-  document.querySelectorAll('.trychip').forEach((b) => { b.onclick = () => { const t = $('task'); t.value = b.getAttribute('data-try'); t.focus(); }; });
   $('effortBtn').onclick = (e) => { e.stopPropagation(); toggleEffort(); };
   $('modelBtn').onclick = (e) => { e.stopPropagation(); toggleModel($('modelBtn')); };
   document.addEventListener('click', closeEffort);
@@ -824,8 +834,8 @@ function panel() {
   switch (tab) {
     case 'General': return [
       row('Name', '', `<input class="inp" data-inp="name" value="${esc(p.name)}" aria-label="Name" maxlength="60" placeholder="Optional">`),
-      row('Model', '', `<div class="info"><b style="color:var(--text);font-size:16px">Nous 1.1</b></div>`),
-      row('Nous 1.1 mode', 'Fast is cheapest. Standard costs about 20x more, Best about 80x.', seg('model', [['Fast', 'Fast'], ['Standard', 'Standard'], ['Best', 'Best']], p.model)),
+      row('Model', '', `<div class="info"><b style="color:var(--text);font-size:16px">Nous 1.2</b></div>`),
+      row('Nous 1.2 mode', 'Fast is cheapest. Standard costs about 20x more, Best about 80x.', seg('model', [['Fast', 'Fast'], ['Standard', 'Standard'], ['Best', 'Best']], p.model)),
       row('Nous voice', 'Used in voice chat.', `<select class="inp" aria-label="Nous voice" style="max-width:240px" onchange="setPref({voiceName:this.value})"><option value="">Automatic</option>${((window.speechSynthesis && speechSynthesis.getVoices()) || []).filter((v) => /^en[-_]/i.test(v.lang)).map((v) => `<option value="${esc(v.name)}" ${p.voiceName === v.name ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>`),
       row('While Nous works', 'Hide the window, or keep a small box. Ctrl + Alt + Q always stops it.', seg('workmode', [['Hide window', 'Hide'], ['Small box', 'Box']], p.workmode || 'Hide')),
       S.hosted ? row('Account', esc((S.account && S.account.email) || ''), `<button class="btn small" id="disc">Log out</button>`)
@@ -876,7 +886,7 @@ function panel() {
       row('Task history', '', `<button class="btn small" id="clear">Clear history</button>`)
     ].join('');
     case 'About': return [
-      row('Model', '', `<div class="info"><b style="color:var(--text)">Nous 1.1</b></div>`),
+      row('Model', '', `<div class="info"><b style="color:var(--text)">Nous 1.2</b></div>`),
       row('App version', '', `<div class="info">Nous ${esc(S.version)}</div>`),
       row('Made by', '', `<div class="info">OpenFSAI</div>`),
       row('Contact', '', `<div class="info">contact@openfsai.com</div>`),
@@ -1203,10 +1213,10 @@ function paintUpop() {
   $('upFull').onclick = () => { closeUpop(); openSettings('Usage'); };
 }
 
-/* ----- model chip (Nous 1.1) ----- */
+/* ----- model chip (Nous 1.2) ----- */
 const MODES = [['Fast', 'Cheapest. Simple tasks.'], ['Standard', 'More careful. About 20x the cost.'], ['Best', 'Smartest. About 80x the cost.']];
 function toggleModel(btn) {
-  openCmenu(btn, '<div class="hd">Nous 1.1 mode</div>' + MODES.map(([n, d]) => `<button data-act="${n}"><span>${n}<br><span style="font-size:12px;color:var(--muted)">${d}</span></span>${S.prefs.model === n ? '<span class="ck">&#10003;</span>' : ''}</button>`).join(''), async (n) => { await setPref({ model: n }); updateHome(); }, false);
+  openCmenu(btn, '<div class="hd">Nous 1.2 mode</div>' + MODES.map(([n, d]) => `<button data-act="${n}"><span>${n}<br><span style="font-size:12px;color:var(--muted)">${d}</span></span>${S.prefs.model === n ? '<span class="ck">&#10003;</span>' : ''}</button>`).join(''), async (n) => { await setPref({ model: n }); updateHome(); }, false);
 }
 
 /* ----- settings as a glass layer ----- */
