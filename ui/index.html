@@ -60,7 +60,7 @@ input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px soli
 .steps .say{color:var(--text);font-size:15px;margin:4px 0}
 .steps .warn{color:var(--warn)}
 .steps .note{font-style:italic}
-.answer{line-height:1.55;white-space:pre-wrap}
+.answer{line-height:1.55}.answer p{margin:0 0 .65em}.answer ul,.answer ol{margin:.2em 0 .65em 1.25em;padding:0}.answer li{margin:.15em 0}.answer h4{margin:.6em 0 .3em;font-size:1em}.answer code.i{font-family:ui-monospace,Consolas,monospace;font-size:.92em;background:rgba(127,127,127,.18);padding:1px 5px;border-radius:5px}
 .status{font-size:13px;color:var(--muted)}
 .status.bad{color:var(--bad)}
 .dots::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:d 1.2s steps(4) infinite}
@@ -696,7 +696,7 @@ function statusLine(t) {
 }
 function threadHtml(t) {
   return `<div class="bubble">${esc(t.text)}</div><div class="steps">${stepsHtml(t)}</div>` +
-    (t.answer ? `<div class="answer">${esc(t.answer)}</div>` : '') + statusLine(t);
+    (t.answer ? `<div class="answer">${mdText(t.answer)}</div>` : '') + statusLine(t);
 }
 
 function followHtml(t) {
