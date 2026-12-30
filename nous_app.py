@@ -24,7 +24,7 @@ from urllib.parse import urlparse, parse_qs
 APP_DIR = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, APP_DIR)
 
-VERSION = "0.9"
+VERSION = "0.9.1"
 UPDATE_REPO = os.environ.get("NOUS_UPDATE_REPO", "OpenFSAI/nous")  # GitHub repo whose latest release is checked
 
 
@@ -1467,6 +1467,8 @@ def make_handler(app, port):
             u = urlparse(self.path)
             if u.path == "/":
                 return self._send(200, open(os.path.join(APP_DIR, "ui", "index.html"), "rb").read(), "text/html; charset=utf-8")
+            if u.path == "/font.woff2":
+                return self._send(200, open(os.path.join(APP_DIR, "ui", "font.woff2"), "rb").read(), "font/woff2")
             if u.path in ("/logo.png", "/logo-white.png", "/icon.png", "/favicon.png", "/mark.png", "/mark-white.png"):
                 return self._send(200, open(os.path.join(APP_DIR, "ui", u.path[1:]), "rb").read(), "image/png")
             if u.path.startswith("/site/"):
