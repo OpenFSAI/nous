@@ -24,7 +24,7 @@ from urllib.parse import urlparse, parse_qs
 APP_DIR = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, APP_DIR)
 
-VERSION = "0.9.2"
+VERSION = "0.9.3"
 UPDATE_REPO = os.environ.get("NOUS_UPDATE_REPO", "OpenFSAI/nous")  # GitHub repo whose latest release is checked
 
 
@@ -428,6 +428,10 @@ class Runner:
 
     def stop_now(self):
         self.stop.set()
+        try:
+            self.app.last_ping = time.time()
+        except Exception:
+            pass
         with self.lock:
             if self._prompt_ev:
                 self._prompt_ev.set()
@@ -1867,6 +1871,14 @@ def start_hotkey(app):
 
 
 def main():
+    try:
+        import faulthandler
+        os.makedirs(LOG_DIR, exist_ok=True)
+        _crash = open(os.path.join(LOG_DIR, "crash.log"), "a")
+        faulthandler.enable(_crash, all_threads=True)  # if Nous ever dies hard, the reason lands in crash.log
+        _crash.write(f"--- start {time.strftime('%Y-%m-%d %H:%M:%S')} v{VERSION}\n"); _crash.flush()
+    except Exception:
+        pass
     app = App()
     sock = socket.socket()
     sock.bind(("127.0.0.1", int(os.environ.get("NOUS_PORT", "0"))))
@@ -1885,7 +1897,7 @@ def main():
         threading.Thread(target=check_update, args=(app,), daemon=True).start()
     open_window(url)
     set_window_icon()
-    quiet_for = 150
+    quiet_for = 1800  # a hidden or minimised window can pause its pings for a long time; never quit on a short silence
     while True:  # quit when the window has been closed for a while and no task is running
         time.sleep(2)
         if not app.runner.running() and time.time() - app.last_ping > quiet_for:

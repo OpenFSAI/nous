@@ -286,6 +286,9 @@ class CursorOverlay:
 
         tick()
         root.mainloop()
+        root = tick = None  # break the Tk reference cycle here, in this thread, so no other thread ever frees Tk objects
+        import gc
+        gc.collect()
 
 
 # ----------------------------------------------------------------------------- the logo at the top
@@ -349,3 +352,6 @@ class StatusPill:
 
         tick()
         root.mainloop()
+        root = tick = click = None
+        import gc
+        gc.collect()
