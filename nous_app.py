@@ -24,7 +24,7 @@ from urllib.parse import urlparse, parse_qs
 APP_DIR = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, APP_DIR)
 
-VERSION = "0.7"
+VERSION = "0.8"
 UPDATE_REPO = os.environ.get("NOUS_UPDATE_REPO", "OpenFSAI/nous")  # GitHub repo whose latest release is checked
 
 
@@ -668,7 +668,7 @@ class App:
 
     def system_extra(self):
         p, perm = self.prefs, self.prefs["perm"]
-        lines = ["While you work, a small Nous status box (in the bottom-right corner, or a small dark round bar at the top centre of the screen) is not part of the task. Never click, drag, move, resize or close it, and do not describe it. A black pointer with a white outline is Nous's own marker for where your mouse is; ignore it."]
+        lines = ["While you work, a small Nous status box (in the bottom-right corner, or a small spinning logo at the top centre of the screen) is not part of the task. Never click, drag, move, resize or close it, and do not describe it. A black pointer with a white outline is Nous's own marker for where your mouse is; ignore it."]
         who = p["callme"] or p["name"].split(" ")[0] if p["name"] else p["callme"]
         if who:
             lines.append(f"The user's name is {who}.")
