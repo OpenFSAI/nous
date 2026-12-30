@@ -24,7 +24,7 @@ from urllib.parse import urlparse, parse_qs
 APP_DIR = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, APP_DIR)
 
-VERSION = "0.5"
+VERSION = "0.6"
 UPDATE_REPO = os.environ.get("NOUS_UPDATE_REPO", "OpenFSAI/nous")  # GitHub repo whose latest release is checked
 
 
@@ -48,7 +48,7 @@ if sys.stdout is None or sys.stderr is None:  # started with pythonw: no console
     sys.stderr = sys.stderr or _f
 
 import settings as st  # noqa: E402
-from cursor_overlay import CursorOverlay  # noqa: E402
+from cursor_overlay import CursorOverlay, StatusPill  # noqa: E402
 import legal  # noqa: E402
 import persona  # noqa: E402
 import chat_import  # noqa: E402
@@ -451,10 +451,20 @@ class Runner:
         app = self.app
         log = None
         overlay = None
+        pill = None
         status = "error"
         try:
             log = UILog(self, entry, LOG_DIR)
-            window_compact(hide=app.prefs.get("workmode", "Hide") == "Hide")
+            hide = app.prefs.get("workmode", "Hide") == "Hide"
+            window_compact(hide=hide)
+            if hide and not plat.IS_MAC:
+                def pill_text():
+                    for st in reversed(entry["steps"][-8:]):
+                        if st["k"] == "act":
+                            return st["t"] + "..."
+                    return "Working"
+                pill = StatusPill(pill_text, self.stop.set)
+                pill.start()
             if app.prefs.get("cursor", True):
                 overlay = CursorOverlay()
                 overlay.start()
@@ -497,6 +507,8 @@ class Runner:
                 self._delete_screenshots(log.dir)
             if overlay:
                 overlay.stop()
+            if pill:
+                pill.stop()
             app.remember_turn(entry)
             app.save_history(entry)
             app.add_usage(entry.get("cost", 0.0), entry.get("tokens"), "task")
@@ -654,7 +666,7 @@ class App:
 
     def system_extra(self):
         p, perm = self.prefs, self.prefs["perm"]
-        lines = ["While you work, a small Nous status box sits in the bottom-right corner of the screen. It is not part of the task. Never click, drag, move, resize or close it, and do not describe it. A black pointer with a white outline is Nous's own marker for where your mouse is; ignore it."]
+        lines = ["While you work, a small Nous status box (in the bottom-right corner, or a small dark round bar at the top centre of the screen) is not part of the task. Never click, drag, move, resize or close it, and do not describe it. A black pointer with a white outline is Nous's own marker for where your mouse is; ignore it."]
         who = p["callme"] or p["name"].split(" ")[0] if p["name"] else p["callme"]
         if who:
             lines.append(f"The user's name is {who}.")

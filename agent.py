@@ -222,7 +222,11 @@ def _attach_fresh_screenshot(results, executor, stop_event):
     if last.get("toolset_name") != "computer" or last.get("is_error") or last.get("content") != "OK":
         return
     try:
-        time.sleep(0.5)  # let the screen settle
+        settle = getattr(executor, "settle", None)
+        if settle:
+            settle()  # wait only while the screen is still changing
+        else:
+            time.sleep(0.5)
         last["content"] = [{"type": "text", "text": "OK. This is the screen now."}] + shot()
     except Exception:
         pass

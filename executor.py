@@ -41,7 +41,7 @@ class Executor:
                 pass
         import pyautogui
         pyautogui.FAILSAFE = True   # slam the mouse into a screen corner to abort
-        pyautogui.PAUSE = 0.05
+        pyautogui.PAUSE = 0.02
         self.pg = pyautogui
         w, h = pyautogui.size()
         self.scale = scale_factor(w, h)
@@ -56,6 +56,23 @@ class Executor:
         buf = io.BytesIO()
         img.convert("RGB").save(buf, format="JPEG", quality=80)  # much smaller than PNG, so it uploads faster
         return base64.b64encode(buf.getvalue()).decode()
+
+    def settle(self, least=0.12, most=0.6):
+        """Wait only as long as the screen is still changing: stop as soon as two small looks in a row match."""
+        t0 = time.time()
+        time.sleep(least)
+        try:
+            def look():
+                return self.pg.screenshot().resize((48, 27)).tobytes()
+            prev = look()
+            while time.time() - t0 < most:
+                time.sleep(0.07)
+                cur = look()
+                if cur == prev:
+                    return
+                prev = cur
+        except Exception:
+            time.sleep(max(0.0, 0.5 - (time.time() - t0)))
 
     def screenshot_block(self):
         return [{"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
@@ -128,7 +145,7 @@ class Executor:
             s = self._xy(inp["start_coordinate"])
             e = self._xy(inp["coordinate"])
             pg.moveTo(s[0], s[1])
-            pg.dragTo(e[0], e[1], duration=0.4, button="left")
+            pg.dragTo(e[0], e[1], duration=0.25, button="left")
             return "OK"
         if name == "cursor_position":
             x, y = pg.position()
