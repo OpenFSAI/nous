@@ -24,7 +24,7 @@ from urllib.parse import urlparse, parse_qs
 APP_DIR = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, APP_DIR)
 
-VERSION = "0.9.8"
+VERSION = "0.10.0"
 UPDATE_REPO = os.environ.get("NOUS_UPDATE_REPO", "OpenFSAI/nous")  # GitHub repo whose latest release is checked
 
 
@@ -59,6 +59,7 @@ from cursor_overlay import CursorOverlay, StatusPill, restore_system_cursor  # n
 restore_system_cursor()  # in case a crash once left the pointer hidden
 import legal  # noqa: E402
 import persona  # noqa: E402
+import lessons as lessons_mod  # noqa: E402
 import chat_import  # noqa: E402
 import plat  # noqa: E402
 from logger import Logger  # noqa: E402
@@ -71,7 +72,7 @@ DEFAULT_PERM = {"files": "Ask first", "del": "Ask first", "web": "Ask first",
 DEFAULT_PREFS = {
     "name": "", "callme": "", "theme": "Light", "accent": "#0B6E5E", "textsize": "Medium",
     "greeting": "Time of day", "recent": True, "about": "", "voiceIn": True, "autosend": True,
-    "model": "Fast", "effort": "Low", "limit": 3, "cursor": True, "workmode": "Hide", "voiceName": "", "daily": None, "hist": True, "shots": False,
+    "model": "Fast", "effort": "Low", "limit": 3, "cursor": True, "workmode": "Hide", "voiceName": "", "daily": None, "hist": True, "shots": False, "learn": True,
     "setup_done": False, "terms": "", "perm": dict(DEFAULT_PERM),
     "persona": dict(persona.DEFAULT), "chatmodel": "Standard", "sidehide": False,
 }
@@ -91,6 +92,7 @@ PREF_CHECKS = {
     "daily": lambda v: v is None or v in (5, 10, 25),
     "hist": lambda v: isinstance(v, bool),
     "shots": lambda v: isinstance(v, bool),
+    "learn": lambda v: isinstance(v, bool),
     "cursor": lambda v: isinstance(v, bool),
     "workmode": lambda v: v in ("Hide", "Box"),
     "voiceName": lambda v: isinstance(v, str) and len(v) <= 120,
@@ -503,8 +505,9 @@ class Runner:
                 client = anthropic.Anthropic(api_key=key, base_url=SERVER_URL, timeout=75.0) if HOSTED else anthropic.Anthropic(api_key=key, timeout=75.0)
                 if HOSTED:
                     app.refresh_account()
+                self._learn_ctx = (client, s)
                 status = run_task(entry["text"], s, client, Executor(), log, self.stop,
-                                  self.ask_user, self.hand_off, system_extra=app.system_extra() + app.earlier_turns(entry))
+                                  self.ask_user, self.hand_off, system_extra=app.system_extra() + app.earlier_turns(entry) + (app.lessons.prompt(entry["text"]) if app.prefs.get("learn", True) else ""))
         except Exception as e:  # shown to the user in plain words
             entry["error"] = friendly_error(e)
             status = "error"
@@ -537,10 +540,28 @@ class Runner:
                 safe(pill.stop)
             safe(restore_system_cursor)  # the real pointer always comes back
             safe(app.remember_turn, entry)
+            safe(self._start_learning, entry, status)
             safe(app.save_history, entry)
             safe(app.add_usage, entry.get("cost", 0.0), entry.get("tokens"), "task")
             safe(window_full)
             threading.Timer(1.2, lambda: safe(window_full)).start()  # a second try, in case the window was still settling
+
+    def _start_learning(self, entry, status):
+        """After a finished task, write down what was worth remembering (in the background, so the window is not kept waiting)."""
+        ctx = getattr(self, "_learn_ctx", None)
+        self._learn_ctx = None
+        if not ctx or not self.app.prefs.get("learn", True) or status not in ("done", "error") or os.environ.get("NOUS_FAKE"):
+            return
+        client, s = ctx
+        text, steps = entry["text"], [dict(x) for x in entry["steps"]]
+
+        def work():
+            try:
+                found = lessons_mod.extract(client, s.model, text, steps, status)
+                self.app.lessons.add(found, text)
+            except Exception:
+                pass
+        threading.Thread(target=work, daemon=True).start()
 
     @staticmethod
     def _delete_screenshots(folder):
@@ -627,6 +648,7 @@ class App:
     def __init__(self):
         self.prefs_path = os.path.join(DATA, "prefs.json")
         self.hist_path = os.path.join(DATA, "history.json")
+        self.lessons = lessons_mod.Lessons(os.path.join(DATA, "lessons.json"))
         self.pin_path = os.path.join(DATA, "pin.json")
         self.keys = KeyStore(os.path.join(DATA, "key.bin"))
         self.prefs = json.loads(json.dumps(DEFAULT_PREFS))
@@ -1354,6 +1376,7 @@ class App:
             "account": self.account,
             "key_protected": self.keys.protected(),
             "prefs": self.prefs,
+            "lessons": self.lessons.listing(),
             "history": hist,
             "task": task,
             "prompt": prompt,
@@ -1760,6 +1783,11 @@ def route(app, path, b):
             return 200, {"ok": False, "error": "Stop the current task first."}
         app.clear_history()
         r.task = None
+        return 200, {"ok": True}
+    if path == "/api/lesson_delete":
+        return 200, {"ok": bool(app.lessons.delete(str(b.get("id", ""))))}
+    if path == "/api/lessons_clear":
+        app.lessons.clear()
         return 200, {"ok": True}
     if path == "/api/mac_perm":
         return 200, {"ok": bool(plat.IS_MAC and plat.mac_open_privacy(str(b.get("which", ""))))}
