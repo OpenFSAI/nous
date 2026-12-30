@@ -4,3 +4,4 @@ pillow
 pynput
 pyperclip
 keyring; sys_platform == "darwin"
+pywebview; sys_platform == "darwin"

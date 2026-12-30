@@ -51,8 +51,46 @@ def mac_screen_size():
         return 1440, 900
 
 
+_native = [None]
+
+
+def set_native_window(win):
+    """Nous's own Mac window (pywebview). When set, placing and focusing use it instead of a Chromium window."""
+    _native[0] = win
+
+
+def _native_screen():
+    try:
+        import webview
+        s = webview.screens[0]
+        return int(s.width), int(s.height)
+    except Exception:
+        return mac_screen_size()
+
+
+def _native_place(w, h, corner):
+    win = _native[0]
+    sw, sh = _native_screen()
+    if corner:
+        x1, y1 = sw - w - 16, sh - h - 16
+    else:
+        x1, y1 = max(0, (sw - w) // 2), max(30, (sh - h) // 2)
+    try:
+        win.restore()
+    except Exception:
+        pass
+    try:
+        win.resize(w, h)
+        win.move(x1, y1)
+        win.on_top = bool(corner)
+    except Exception:
+        pass
+
+
 def mac_place(w, h, corner):
-    """Move and resize the Nous window (a Chromium app window). Needs the Mac's one-time 'control Chrome' approval."""
+    """Move and resize the Nous window (its own window, or a Chromium app window that needs the Mac's one-time 'control Chrome' approval)."""
+    if _native[0] is not None:
+        return _native_place(w, h, corner)
     app = _browser_app[0]
     if not app:
         return
@@ -72,6 +110,13 @@ end tell'''
 
 
 def mac_focus():
+    if _native[0] is not None:
+        try:
+            _native[0].show()
+            _native[0].restore()
+        except Exception:
+            pass
+        return
     app = _browser_app[0]
     if not app:
         return

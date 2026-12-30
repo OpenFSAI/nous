@@ -24,7 +24,7 @@ from urllib.parse import urlparse, parse_qs
 APP_DIR = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, APP_DIR)
 
-VERSION = "0.9.7"
+VERSION = "0.9.8"
 UPDATE_REPO = os.environ.get("NOUS_UPDATE_REPO", "OpenFSAI/nous")  # GitHub repo whose latest release is checked
 
 
@@ -1909,13 +1909,46 @@ def main():
     start_hotkey(app)
     if not os.environ.get("NOUS_FAKE") and not os.environ.get("NOUS_NO_UPDATE_CHECK"):
         threading.Thread(target=check_update, args=(app,), daemon=True).start()
-    open_window(url)
-    set_window_icon()
+    win = None
+    if plat.IS_MAC and not os.environ.get("NOUS_NO_WINDOW") and not os.environ.get("NOUS_NO_NATIVE"):
+        try:  # Nous's own Mac window, so it is an app and not a browser tab
+            import webview
+            win = webview.create_window("Nous", url, width=1280, height=820, min_size=(360, 120))
+            plat.set_native_window(win)
+        except Exception as e:
+            print("Own window unavailable, using the browser:", e)
+            win = None
+            plat.set_native_window(None)
     quiet_for = 1800  # a hidden or minimised window can pause its pings for a long time; never quit on a short silence
-    while True:  # quit when the window has been closed for a while and no task is running
-        time.sleep(2)
-        if not app.runner.running() and time.time() - app.last_ping > quiet_for:
-            break
+
+    def watch():
+        while True:  # quit when the window has been closed for a while and no task is running
+            time.sleep(2)
+            if not app.runner.running() and time.time() - app.last_ping > quiet_for:
+                break
+
+    if win is not None:
+        def idle_quit():
+            watch()
+            try:
+                win.destroy()
+            except Exception:
+                pass
+        threading.Thread(target=idle_quit, daemon=True).start()
+        try:
+            webview.start(private_mode=False, storage_path=os.path.join(DATA, "webview"))
+        except Exception as e:
+            print("Own window failed, using the browser:", e)
+            plat.set_native_window(None)
+            open_window(url)
+            watch()
+        else:
+            while app.runner.running():  # the window was closed: let a running task finish first
+                time.sleep(1)
+    else:
+        open_window(url)
+        set_window_icon()
+        watch()
     server.shutdown()
 
 
