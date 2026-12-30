@@ -836,6 +836,16 @@ const SUBS = {};
 function seg(id, opts, cur, fmt) {
   return `<div class="seg">${opts.map(([lab, val]) => `<button type="button" class="${String(cur) === String(val) ? 'on' : ''}" data-seg="${id}" data-val='${JSON.stringify(val)}'>${lab}</button>`).join('')}</div>`;
 }
+let rPhones = null, rCode = null;
+function remoteRows(p) {
+  if (rPhones === null) { rPhones = []; api('/api/remote_phones').then((r) => { rPhones = (r && r.phones) || []; if (tab === 'Security') renderPanel(); }); }
+  const rows = [row('Remote: tasks from your phone', 'While on, your PC checks in with the Nous server every few seconds and can run a task you send from a paired phone. Remote tasks get no approvals: anything that needs your OK is refused. The task text and answer pass through OpenFSAI\'s server. Off by default.', tog('remote', p.remote))];
+  if (p.remote) {
+    rows.push(row('Pair a phone', rCode ? 'On your phone open nous.openfsai.com/remote and type: <b style="font-size:20px;letter-spacing:2px;color:var(--text)">' + esc(rCode.slice(0, 4) + ' ' + rCode.slice(4)) + '</b><br>It works once and runs out in 5 minutes.' : 'Makes a one-time code for your phone.', '<button class="btn small" id="rpair">' + (rCode ? 'New code' : 'Make a code') + '</button>'));
+    (rPhones || []).forEach((ph) => rows.push(row(esc(ph.name), ph.last_seen ? 'Last used ' + new Date(ph.last_seen * 1000).toLocaleString() : 'Not used yet', '<button class="btn small" data-rv="' + ph.id + '">Remove</button>')));
+  }
+  return rows;
+}
 function tog(id, on) { return `<button type="button" role="switch" aria-checked="${on}" class="sw ${on ? 'on' : ''}" data-tog="${id}"><i></i></button>`; }
 function row(label, desc, control) {
   return `<div class="grow-row"><div class="l"><b>${label}</b>${desc ? `<span>${desc}</span>` : ''}</div>${control}</div>`;
@@ -889,6 +899,7 @@ function panel() {
       ...(S.hosted ? [] : [row('Add credit or see exact costs', '', `<button class="btn small" id="bill">Open billing</button>`)])
     ].join('');
     case 'Security': return [
+      ...(S.hosted ? remoteRows(p) : []),
       row('PIN lock', S.pin_set ? '' : '',
         S.pin_set ? `<div style="display:flex;gap:8px"><button class="btn small" id="pinchg">Change</button><button class="btn small" id="pinrm">Remove</button><button class="btn small" id="pinlock">Lock now</button></div>` : `<button class="btn small" id="pinset">Set a PIN</button>`),
       row(S.hosted ? 'Your login' : 'Your Anthropic key', S.key_protected ? 'Encrypted.' : 'Saved in a file, not encrypted.', `<div class="info">${S.key_protected ? 'Encrypted' : 'Not encrypted'}</div>`),
@@ -952,6 +963,8 @@ function renderPanel() {
     const r = await api('/api/clear_history', {}); if (!r.ok) return toast(r.error); S = await api('/api/state'); showCurrent = false; viewed = null; toast('History cleared.'); }));
   body.querySelectorAll('[data-ld]').forEach((b) => b.onclick = async () => { await api('/api/lesson_delete', { id: b.dataset.ld }); S = await api('/api/state'); renderPanel(); });
   on('lessonsClear', () => confirmBox('Clear all learned tips?', 'Nous will start fresh. It cannot be undone.', 'Clear', async () => { await api('/api/lessons_clear', {}); S = await api('/api/state'); renderPanel(); toast('Tips cleared.'); }));
+  on('rpair', async () => { const r = await api('/api/remote_pair', {}); if (!r.ok) return toast(r.error || 'Could not make a code.'); rCode = r.code; setTimeout(() => { rCode = null; if (tab === 'Security') renderPanel(); }, 300000); renderPanel(); });
+  body.querySelectorAll('[data-rv]').forEach((b) => b.onclick = async () => { await api('/api/remote_revoke', { id: Number(b.dataset.rv) }); rPhones = null; renderPanel(); });
   on('pinset', () => pinBox('set'));
   on('pinchg', () => pinBox('change'));
   on('pinrm', () => pinBox('remove'));
