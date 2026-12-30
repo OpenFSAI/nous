@@ -57,6 +57,7 @@ input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px soli
 .thread>div{width:700px;max-width:100%;padding:48px 20px 24px;display:flex;flex-direction:column;gap:18px}
 .bubble{align-self:flex-end;max-width:520px;background:var(--soft);border-radius:20px;padding:12px 18px;line-height:1.5;word-wrap:break-word}
 .steps{display:flex;flex-direction:column;gap:5px;font-size:14px;color:var(--muted)}
+.receipt{margin-top:10px;padding:12px 14px;border:1px solid var(--line,#e3e3e3);border-radius:12px;font-size:13.5px;color:var(--muted)}.receipt b{color:var(--text);margin-right:8px}.receipt ul{margin:6px 0 0 18px;padding:0}.receipt .rhead{margin-top:8px;font-weight:600;color:var(--text)}.receipt .rfacts{font-size:12.5px}
 .steps .say{color:var(--text);font-size:15px;margin:4px 0}
 .steps .warn{color:var(--warn)}
 .steps .note{font-style:italic}
@@ -694,16 +695,29 @@ function statusLine(t) {
     default: return '';
   }
 }
+function receiptHtml(t) {
+  const r = t.receipt;
+  if (!r || typeof r !== 'object' || !S.prefs.receipts) return '';
+  const c = r.counts || {};
+  const facts = [c.actions + ' action' + (c.actions === 1 ? '' : 's'), c.allowed ? c.allowed + ' you allowed' : '', c.declined ? c.declined + ' you declined' : '', c.blocked ? c.blocked + ' blocked' : ''].filter(Boolean).join(' · ');
+  const list = (a) => (a || []).map((x) => `<li>${esc(x)}</li>`).join('');
+  return `<div class="receipt"><b>Receipt</b><span class="rfacts">${esc(facts)}</span>` +
+    (r.did && r.did.length ? `<ul>${list(r.did)}</ul>` : '') +
+    (r.changed && r.changed.length ? `<div class="rhead">What changed</div><ul>${list(r.changed)}</ul>` : `<div class="rhead">Nothing was changed.</div>`) +
+    (r.undo ? `<div class="rhead">To undo</div><div>${esc(r.undo)}</div>` : '') + `</div>`;
+}
 function threadHtml(t) {
   return `<div class="bubble">${esc(t.text)}</div><div class="steps">${stepsHtml(t)}</div>` +
-    (t.answer ? `<div class="answer">${mdText(t.answer)}</div>` : '') + statusLine(t);
+    (t.answer ? `<div class="answer">${mdText(t.answer)}</div>` : '') + statusLine(t) + receiptHtml(t);
 }
 
 function followHtml(t) {
   if (!t || t.status === 'working' || t.status === 'waiting') return '';
   const ok = t.status === 'done';
   const opts = ok ? ['Do it again', 'Now do the next step', 'Explain what you did'] : ['Continue where you left off', 'Try again a different way'];
-  return `<div class="followrow">${opts.map((o) => `<button type="button" class="trychip" data-follow="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+  const pairs = opts.map((o) => [o, o]);
+  if (t.receipt && t.receipt.undo && t.receipt.changed && t.receipt.changed.length && S.prefs.receipts) pairs.push(['Undo this', 'Undo what you just did. ' + t.receipt.undo + ' Ask me before anything you are unsure about, and tell me what cannot be undone.']);
+  return `<div class="followrow">${pairs.map(([l, v]) => `<button type="button" class="trychip" data-follow="${esc(v)}">${esc(l)}</button>`).join('')}</div>`;
 }
 let wasLive = false;
 function promptHtml(p) {
@@ -788,7 +802,7 @@ function updateHome() {
   $('idle').classList.toggle('hidden', !!shown);
   $('thread').classList.toggle('hidden', !shown);
   if (!shown && greeting) { $('greet').textContent = greeting.g; $('sub').textContent = greeting.s; }
-  const key = JSON.stringify([shown && shown.map((x) => [x.id, x.status, x.steps.length, x.answer, x.cost]), S.prompt && S.prompt.id]);
+  const key = JSON.stringify([shown && shown.map((x) => [x.id, x.status, x.steps.length, x.answer, x.cost, !!x.receipt]), S.prompt && S.prompt.id]);
   if (shown && key !== lastKey) {
     lastKey = key;
     const box = $('threadBody'); const near = $('thread').scrollHeight - $('thread').scrollTop - $('thread').clientHeight < 80;
@@ -886,6 +900,7 @@ function panel() {
       row('Keep screenshots from finished tasks', 'Off: deleted when a task ends.', tog('shots', p.shots)),
       row('Task history', '', `<button class="btn small" id="clear">Clear history</button>`),
       row('Learn from my tasks', 'After a task, Nous may save a short tip about how to use an app. Tips stay on this computer and never hold personal details.', tog('learn', p.learn)),
+      row('Show a receipt after tasks', 'A short summary of what the task did and changed, with a way to ask Nous to undo it. Stored with your task history.', tog('receipts', p.receipts)),
       row('Tips Nous has learned', S.lessons && S.lessons.length ? S.lessons.length + ' saved. Delete any you do not want.' : 'None yet.', S.lessons && S.lessons.length ? `<button class="btn small" id="lessonsClear">Clear all</button>` : ''),
       (S.lessons || []).map((l) => row(esc(l.text), '', `<button class="btn small" data-ld="${esc(l.id)}">Delete</button>`)).join('')
     ].join('');
