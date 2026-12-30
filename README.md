@@ -1,28 +1,37 @@
-# Nous v0.1 (Windows)
+# Nous
 
-Nous is an assistant that can use your Windows PC: see the screen, click, type, open apps, and finish tasks you describe in plain words.
+An AI that does tasks on your Windows PC while you watch.
 
-## Install (testers)
-Download **Nous-Setup.exe** from the Releases page and run it. Windows may warn that the publisher is unknown, because the installer is not code-signed yet. Choose More info, then Run anyway.
+Type what you want done, like "open Notepad and write a shopping list." Nous looks at your screen and uses the mouse and keyboard to do it.
 
-## Start from the zip (developers)
-1. Unzip this folder anywhere.
-2. Double-click **START-NOUS.bat**. The first run installs what Nous needs (about a minute), runs its own checks, and puts a **Nous** shortcut on your desktop.
-3. Paste your Anthropic API key when asked. Nous stores it encrypted for your Windows account.
-4. Pick your permissions and type a task.
+**Public beta opens January 1. Windows only for now.**
+Sign up for the beta: https://nous.openfsai.com/join
 
-Emergency stop: the Stop button, or **Ctrl+Alt+Q** anywhere.
+## You stay in control
 
-## What is real in v0.1
-- Connect your own Anthropic key (pay Anthropic directly), encrypted with Windows DPAPI
-- Permissions: delete / send / spend are checked by Nous when the AI asks; files and web are instructions to the AI only. Not a guarantee, so watch the first tasks.
-- Settings, history, PIN lock, usage estimates, per-task and daily spending limits, voice input (browser speech), activity log
-- The AI will not do a student's graded work
+- You choose what Nous is allowed to do (files, web, messages, spending), and it asks before risky actions.
+- You can watch every step.
+- **Ctrl + Alt + Q** stops it instantly, from anywhere. The Stop button works too.
 
-## Not built yet
-Accounts and sign-in, credit purchases, 2FA, device list, notifications, language, tray/startup.
+## Install
 
-## Not yet tested on a real Windows PC
-Key encryption, window minimize/restore, the hotkey, speech, real API tasks. Report anything odd.
+1. Sign up at nous.openfsai.com/join.
+2. Download **Nous-Setup.exe** from the Releases page and run it.
+3. Windows may say it "protected your PC" because the installer isn't code-signed yet. Click **More info**, then **Run anyway**.
+4. Sign in, pick your permissions, and type a task.
 
-Old console version: START-NOUS-OLD-CONSOLE.bat
+## Please know before you try it
+
+- This is an early beta. Nous makes mistakes, so watch its first tasks and keep backups of anything important.
+- Your task text and screenshots go through OpenFSAI's server to a third-party AI model. Details: nous.openfsai.com/privacy
+- Nous runs on credits. Beta testers get free credits.
+- Nous won't do a student's graded work.
+- Windows only. There is no Mac version yet.
+
+## Built by OpenFSAI
+
+OpenFSAI is a volunteer AI safety research group. Our first experiment, with its null result and limits, is public: github.com/OpenFSAI/goal-persistence-pilot
+
+## For developers
+
+Unzip or clone the repo and double-click START-NOUS.bat. The first run installs what Nous needs.
