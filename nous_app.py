@@ -24,7 +24,7 @@ from urllib.parse import urlparse, parse_qs
 APP_DIR = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, APP_DIR)
 
-VERSION = "0.10.0"
+VERSION = "0.10.1"
 UPDATE_REPO = os.environ.get("NOUS_UPDATE_REPO", "OpenFSAI/nous")  # GitHub repo whose latest release is checked
 
 
@@ -60,6 +60,7 @@ restore_system_cursor()  # in case a crash once left the pointer hidden
 import legal  # noqa: E402
 import persona  # noqa: E402
 import lessons as lessons_mod  # noqa: E402
+import receipts as receipts_mod  # noqa: E402
 import chat_import  # noqa: E402
 import plat  # noqa: E402
 from logger import Logger  # noqa: E402
@@ -72,7 +73,7 @@ DEFAULT_PERM = {"files": "Ask first", "del": "Ask first", "web": "Ask first",
 DEFAULT_PREFS = {
     "name": "", "callme": "", "theme": "Light", "accent": "#0B6E5E", "textsize": "Medium",
     "greeting": "Time of day", "recent": True, "about": "", "voiceIn": True, "autosend": True,
-    "model": "Fast", "effort": "Low", "limit": 3, "cursor": True, "workmode": "Hide", "voiceName": "", "daily": None, "hist": True, "shots": False, "learn": True,
+    "model": "Fast", "effort": "Low", "limit": 3, "cursor": True, "workmode": "Hide", "voiceName": "", "daily": None, "hist": True, "shots": False, "learn": True, "receipts": True,
     "setup_done": False, "terms": "", "perm": dict(DEFAULT_PERM),
     "persona": dict(persona.DEFAULT), "chatmodel": "Standard", "sidehide": False,
 }
@@ -93,6 +94,7 @@ PREF_CHECKS = {
     "hist": lambda v: isinstance(v, bool),
     "shots": lambda v: isinstance(v, bool),
     "learn": lambda v: isinstance(v, bool),
+    "receipts": lambda v: isinstance(v, bool),
     "cursor": lambda v: isinstance(v, bool),
     "workmode": lambda v: v in ("Hide", "Box"),
     "voiceName": lambda v: isinstance(v, str) and len(v) <= 120,
@@ -506,6 +508,7 @@ class Runner:
                 if HOSTED:
                     app.refresh_account()
                 self._learn_ctx = (client, s)
+                self._rcpt_ctx = (client, s)
                 status = run_task(entry["text"], s, client, Executor(), log, self.stop,
                                   self.ask_user, self.hand_off, system_extra=app.system_extra() + app.earlier_turns(entry) + (app.lessons.prompt(entry["text"]) if app.prefs.get("learn", True) else ""))
         except Exception as e:  # shown to the user in plain words
@@ -541,10 +544,30 @@ class Runner:
             safe(restore_system_cursor)  # the real pointer always comes back
             safe(app.remember_turn, entry)
             safe(self._start_learning, entry, status)
+            safe(self._start_receipt, entry, status)
             safe(app.save_history, entry)
             safe(app.add_usage, entry.get("cost", 0.0), entry.get("tokens"), "task")
             safe(window_full)
             threading.Timer(1.2, lambda: safe(window_full)).start()  # a second try, in case the window was still settling
+
+    def _start_receipt(self, entry, status):
+        """After a task, write its receipt in the background; the window shows it when it arrives."""
+        ctx = getattr(self, "_rcpt_ctx", None)
+        self._rcpt_ctx = None
+        if not ctx or not self.app.prefs.get("receipts", True) or os.environ.get("NOUS_FAKE"):
+            return
+        client, s = ctx
+        text, steps, answer = entry["text"], [dict(x) for x in entry["steps"]], entry.get("answer", "")
+
+        def work():
+            try:
+                rc = receipts_mod.make(client, s.model, text, steps, answer, status)
+                if rc:
+                    entry["receipt"] = rc
+                    self.app.save_history(entry)
+            except Exception:
+                pass
+        threading.Thread(target=work, daemon=True).start()
 
     def _start_learning(self, entry, status):
         """After a finished task, write down what was worth remembering (in the background, so the window is not kept waiting)."""
@@ -742,7 +765,7 @@ class App:
         with self.lock:
             if not self.prefs["hist"]:
                 return
-            keep = {k: entry.get(k, "") for k in ("id", "thread", "text", "time", "status", "cost", "steps", "answer", "error")}
+            keep = {k: entry.get(k, "") for k in ("id", "thread", "text", "time", "status", "cost", "steps", "answer", "error", "receipt")}
             if isinstance(entry.get("tokens"), dict):
                 keep["tokens"] = entry["tokens"]
             tid = keep.get("thread") or keep["id"]
