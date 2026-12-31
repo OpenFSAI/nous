@@ -839,7 +839,7 @@ function seg(id, opts, cur, fmt) {
 let rPhones = null, rCode = null;
 function remoteRows(p) {
   if (rPhones === null) { rPhones = []; api('/api/remote_phones').then((r) => { rPhones = (r && r.phones) || []; if (tab === 'Security') renderPanel(); }); }
-  const rows = [row('Remote: tasks from your phone', 'While on, your PC checks in with the Nous server every few seconds and can run a task you send from a paired phone. Remote tasks get no approvals: anything that needs your OK is refused. The task text and answer pass through OpenFSAI\'s server. Off by default.', tog('remote', p.remote))];
+  const rows = [row('Remote: tasks from your phone', 'While on, your PC checks in with the Nous server every few seconds and can run a task you send from a paired phone. Remote tasks get no approvals: anything that needs your OK is refused. The task text and answer pass through OpenFSAI\'s server. Photos and videos you send are kept on the server only until the task ends, then saved in Pictures\\Nous from phone on this PC; photos are also shown to the AI. Off by default.', tog('remote', p.remote))];
   if (p.remote) {
     rows.push(row('Pair a phone', rCode ? 'On your phone open nous.openfsai.com/remote and type: <b style="font-size:20px;letter-spacing:2px;color:var(--text)">' + esc(rCode.slice(0, 4) + ' ' + rCode.slice(4)) + '</b><br>It works once and runs out in 5 minutes.' : 'Makes a one-time code for your phone.', '<button class="btn small" id="rpair">' + (rCode ? 'New code' : 'Make a code') + '</button>'));
     (rPhones || []).forEach((ph) => rows.push(row(esc(ph.name), ph.last_seen ? 'Last used ' + new Date(ph.last_seen * 1000).toLocaleString() : 'Not used yet', '<button class="btn small" data-rv="' + ph.id + '">Remove</button>')));
