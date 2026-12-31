@@ -109,9 +109,12 @@ def _toolset(block):
     return ts
 
 
-def run_task(task: str, s: Settings, client, executor, log, stop_event, ask_user, hand_off, system_extra: str = ""):
+def run_task(task: str, s: Settings, client, executor, log, stop_event, ask_user, hand_off, system_extra: str = "", images=None):
     """ask_user(text) -> bool approves; hand_off(text) waits for the user. Returns the final status."""
-    messages = [{"role": "user", "content": task}]
+    first = task
+    if images:  # photos the user sent along: shown to the model with the task, as plain images
+        first = [{"type": "text", "text": task}] + [{"type": "image", "source": {"type": "base64", "media_type": mt, "data": b64}} for mt, b64 in images]
+    messages = [{"role": "user", "content": first}]
     log.event("task_start", task=task, settings=vars(s))
     total_cost = 0.0
     tok = {"in": 0, "out": 0, "cr": 0, "cw": 0}
