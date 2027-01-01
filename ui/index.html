@@ -57,7 +57,6 @@ input:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px soli
 .thread>div{width:700px;max-width:100%;padding:48px 20px 24px;display:flex;flex-direction:column;gap:18px}
 .bubble{align-self:flex-end;max-width:520px;background:var(--soft);border-radius:20px;padding:12px 18px;line-height:1.5;word-wrap:break-word}
 .steps{display:flex;flex-direction:column;gap:5px;font-size:14px;color:var(--muted)}
-.receipt{margin-top:10px;padding:12px 14px;border:1px solid var(--line,#e3e3e3);border-radius:12px;font-size:13.5px;color:var(--muted)}.receipt b{color:var(--text);margin-right:8px}.receipt ul{margin:6px 0 0 18px;padding:0}.receipt .rhead{margin-top:8px;font-weight:600;color:var(--text)}.receipt .rfacts{font-size:12.5px}
 .steps .say{color:var(--text);font-size:15px;margin:4px 0}
 .steps .warn{color:var(--warn)}
 .steps .note{font-style:italic}
@@ -695,29 +694,16 @@ function statusLine(t) {
     default: return '';
   }
 }
-function receiptHtml(t) {
-  const r = t.receipt;
-  if (!r || typeof r !== 'object' || !S.prefs.receipts) return '';
-  const c = r.counts || {};
-  const facts = [c.actions + ' action' + (c.actions === 1 ? '' : 's'), c.allowed ? c.allowed + ' you allowed' : '', c.declined ? c.declined + ' you declined' : '', c.blocked ? c.blocked + ' blocked' : ''].filter(Boolean).join(' · ');
-  const list = (a) => (a || []).map((x) => `<li>${esc(x)}</li>`).join('');
-  return `<div class="receipt"><b>Receipt</b><span class="rfacts">${esc(facts)}</span>` +
-    (r.did && r.did.length ? `<ul>${list(r.did)}</ul>` : '') +
-    (r.changed && r.changed.length ? `<div class="rhead">What changed</div><ul>${list(r.changed)}</ul>` : `<div class="rhead">Nothing was changed.</div>`) +
-    (r.undo ? `<div class="rhead">To undo</div><div>${esc(r.undo)}</div>` : '') + `</div>`;
-}
 function threadHtml(t) {
   return `<div class="bubble">${esc(t.text)}</div><div class="steps">${stepsHtml(t)}</div>` +
-    (t.answer ? `<div class="answer">${mdText(t.answer)}</div>` : '') + statusLine(t) + receiptHtml(t);
+    (t.answer ? `<div class="answer">${mdText(t.answer)}</div>` : '') + statusLine(t);
 }
 
 function followHtml(t) {
   if (!t || t.status === 'working' || t.status === 'waiting') return '';
   const ok = t.status === 'done';
   const opts = ok ? ['Do it again', 'Now do the next step', 'Explain what you did'] : ['Continue where you left off', 'Try again a different way'];
-  const pairs = opts.map((o) => [o, o]);
-  if (t.receipt && t.receipt.undo && t.receipt.changed && t.receipt.changed.length && S.prefs.receipts) pairs.push(['Undo this', 'Undo what you just did. ' + t.receipt.undo + ' Ask me before anything you are unsure about, and tell me what cannot be undone.']);
-  return `<div class="followrow">${pairs.map(([l, v]) => `<button type="button" class="trychip" data-follow="${esc(v)}">${esc(l)}</button>`).join('')}</div>`;
+  return `<div class="followrow">${opts.map((o) => `<button type="button" class="trychip" data-follow="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
 }
 let wasLive = false;
 function promptHtml(p) {
@@ -733,7 +719,6 @@ function promptHtml(p) {
 
 function update() {
   if (!S) return;
-  try { hfTick(); } catch (e) {}
   if (screen === 'home') updateHome();
   updateMini();
 }
@@ -803,7 +788,7 @@ function updateHome() {
   $('idle').classList.toggle('hidden', !!shown);
   $('thread').classList.toggle('hidden', !shown);
   if (!shown && greeting) { $('greet').textContent = greeting.g; $('sub').textContent = greeting.s; }
-  const key = JSON.stringify([shown && shown.map((x) => [x.id, x.status, x.steps.length, x.answer, x.cost, !!x.receipt]), S.prompt && S.prompt.id]);
+  const key = JSON.stringify([shown && shown.map((x) => [x.id, x.status, x.steps.length, x.answer, x.cost]), S.prompt && S.prompt.id]);
   if (shown && key !== lastKey) {
     lastKey = key;
     const box = $('threadBody'); const near = $('thread').scrollHeight - $('thread').scrollTop - $('thread').clientHeight < 80;
@@ -835,16 +820,6 @@ const TABS = ['General', 'Personality', 'Personalization', 'Import', 'Voice', 'P
 const SUBS = {};
 function seg(id, opts, cur, fmt) {
   return `<div class="seg">${opts.map(([lab, val]) => `<button type="button" class="${String(cur) === String(val) ? 'on' : ''}" data-seg="${id}" data-val='${JSON.stringify(val)}'>${lab}</button>`).join('')}</div>`;
-}
-let rPhones = null, rCode = null;
-function remoteRows(p) {
-  if (rPhones === null) { rPhones = []; api('/api/remote_phones').then((r) => { rPhones = (r && r.phones) || []; if (tab === 'Security') renderPanel(); }); }
-  const rows = [row('Remote: tasks from your phone', 'While on, your PC checks in with the Nous server every few seconds and can run a task you send from a paired phone. Remote tasks get no approvals: anything that needs your OK is refused. The task text and answer pass through OpenFSAI\'s server. Photos and videos you send are kept on the server only until the task ends, then saved in Pictures\\Nous from phone on this PC; photos are also shown to the AI. Off by default.', tog('remote', p.remote))];
-  if (p.remote) {
-    rows.push(row('Pair a phone', rCode ? 'On your phone open nous.openfsai.com/remote and type: <b style="font-size:20px;letter-spacing:2px;color:var(--text)">' + esc(rCode.slice(0, 4) + ' ' + rCode.slice(4)) + '</b><br>It works once and runs out in 5 minutes.' : 'Makes a one-time code for your phone.', '<button class="btn small" id="rpair">' + (rCode ? 'New code' : 'Make a code') + '</button>'));
-    (rPhones || []).forEach((ph) => rows.push(row(esc(ph.name), ph.last_seen ? 'Last used ' + new Date(ph.last_seen * 1000).toLocaleString() : 'Not used yet', '<button class="btn small" data-rv="' + ph.id + '">Remove</button>')));
-  }
-  return rows;
 }
 function tog(id, on) { return `<button type="button" role="switch" aria-checked="${on}" class="sw ${on ? 'on' : ''}" data-tog="${id}"><i></i></button>`; }
 function row(label, desc, control) {
@@ -886,8 +861,7 @@ function panel() {
     ].join('');
     case 'Voice': return [
       row('Voice input', 'Audio is sent over the internet to turn it into text.', tog('voiceIn', p.voiceIn)),
-      row('Send when I stop talking', '', tog('autosend', p.autosend)),
-      row('Hands-free: say "Hey Nous"', 'While on, this window keeps the microphone open and sends the audio to your browser\'s speech service to catch "Hey Nous". Nous reads answers aloud. It never approves anything by voice. Off by default.', tog('handsfree', p.handsfree))
+      row('Send when I stop talking', '', tog('autosend', p.autosend))
     ].join('');
     case 'Personality': return '';
     case 'Permissions': return `<div id="permrows">${permRows()}</div>`;
@@ -899,7 +873,6 @@ function panel() {
       ...(S.hosted ? [] : [row('Add credit or see exact costs', '', `<button class="btn small" id="bill">Open billing</button>`)])
     ].join('');
     case 'Security': return [
-      ...(S.hosted ? remoteRows(p) : []),
       row('PIN lock', S.pin_set ? '' : '',
         S.pin_set ? `<div style="display:flex;gap:8px"><button class="btn small" id="pinchg">Change</button><button class="btn small" id="pinrm">Remove</button><button class="btn small" id="pinlock">Lock now</button></div>` : `<button class="btn small" id="pinset">Set a PIN</button>`),
       row(S.hosted ? 'Your login' : 'Your Anthropic key', S.key_protected ? 'Encrypted.' : 'Saved in a file, not encrypted.', `<div class="info">${S.key_protected ? 'Encrypted' : 'Not encrypted'}</div>`),
@@ -911,11 +884,7 @@ function panel() {
       row('How Nous sees your screen', 'Screenshots go to the AI while a task runs.', ''),
       row('Save my task history', 'Stored on this computer.', tog('hist', p.hist)),
       row('Keep screenshots from finished tasks', 'Off: deleted when a task ends.', tog('shots', p.shots)),
-      row('Task history', '', `<button class="btn small" id="clear">Clear history</button>`),
-      row('Learn from my tasks', 'After a task, Nous may save a short tip about how to use an app. Tips stay on this computer and never hold personal details.', tog('learn', p.learn)),
-      row('Show a receipt after tasks', 'A short summary of what the task did and changed, with a way to ask Nous to undo it. Stored with your task history.', tog('receipts', p.receipts)),
-      row('Tips Nous has learned', S.lessons && S.lessons.length ? S.lessons.length + ' saved. Delete any you do not want.' : 'None yet.', S.lessons && S.lessons.length ? `<button class="btn small" id="lessonsClear">Clear all</button>` : ''),
-      (S.lessons || []).map((l) => row(esc(l.text), '', `<button class="btn small" data-ld="${esc(l.id)}">Delete</button>`)).join('')
+      row('Task history', '', `<button class="btn small" id="clear">Clear history</button>`)
     ].join('');
     case 'About': return [
       row('Model', '', `<div class="info"><b style="color:var(--text)">Nous 1.2</b></div>`),
@@ -961,10 +930,6 @@ function renderPanel() {
   on('logs', async () => { const r = await api('/api/open_logs', {}); if (!r.ok) toast(r.error || 'Could not open the folder.'); });
   on('clear', () => confirmBox('Clear your task history?', 'This also deletes the activity log. It cannot be undone.', 'Clear', async () => {
     const r = await api('/api/clear_history', {}); if (!r.ok) return toast(r.error); S = await api('/api/state'); showCurrent = false; viewed = null; toast('History cleared.'); }));
-  body.querySelectorAll('[data-ld]').forEach((b) => b.onclick = async () => { await api('/api/lesson_delete', { id: b.dataset.ld }); S = await api('/api/state'); renderPanel(); });
-  on('lessonsClear', () => confirmBox('Clear all learned tips?', 'Nous will start fresh. It cannot be undone.', 'Clear', async () => { await api('/api/lessons_clear', {}); S = await api('/api/state'); renderPanel(); toast('Tips cleared.'); }));
-  on('rpair', async () => { const r = await api('/api/remote_pair', {}); if (!r.ok) return toast(r.error || 'Could not make a code.'); rCode = r.code; setTimeout(() => { rCode = null; if (tab === 'Security') renderPanel(); }, 300000); renderPanel(); });
-  body.querySelectorAll('[data-rv]').forEach((b) => b.onclick = async () => { await api('/api/remote_revoke', { id: Number(b.dataset.rv) }); rPhones = null; renderPanel(); });
   on('pinset', () => pinBox('set'));
   on('pinchg', () => pinBox('change'));
   on('pinrm', () => pinBox('remove'));
@@ -1504,55 +1469,6 @@ function setVoiceChat(on) {
   voiceChat = on; const b = $('chVoice'); if (b) b.classList.toggle('live', on);
   if (!on) { try { vcRec && vcRec.abort(); } catch (e) {} if (window.speechSynthesis) speechSynthesis.cancel(); vcSpeaking = false; if ($('chIn')) $('chIn').placeholder = 'Message Nous Chat'; }
   else { if ($('chIn')) $('chIn').placeholder = 'Listening...'; vcListen(); }
-}
-
-// ---- Hands-free: say "Hey Nous", then the task. Off by default. Approvals are never given by voice.
-let hfRec = null, hfOn = false, hfAwait = 0, hfSeen = {}, hfCount = null, hfRestart = 0;
-const HF_WAKE = /\b(?:hey|hay|hi|okay|ok)[,.! ]+(?:nous|nose|noose|news|nus|no us)\b[,.! ]*/i;
-function hfStop() { hfOn = false; try { hfRec && hfRec.abort(); } catch (e) {} hfRec = null; }
-function hfSay(t) { if (S.prefs.handsfree) { hfStop(); speak(speakable(t), () => setTimeout(hfTick, 400)); } }
-function hfCountdown(text) {
-  const el = $('task'); el.value = text; hfStop();
-  let n = 3; const bar = document.createElement('div'); bar.id = 'hfbar'; bar.className = 'toast on';
-  bar.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:12px 16px;border-radius:12px;z-index:99;display:flex;gap:14px;align-items:center';
-  const stop = (why) => { clearInterval(hfCount); hfCount = null; bar.remove(); if (why) { el.value = ''; toast('Cancelled.'); } };
-  bar.innerHTML = '<span></span><button class="btn small" id="hfcancel">Cancel</button>';
-  document.body.appendChild(bar);
-  const paint = () => { bar.firstChild.textContent = 'Starting in ' + n + ': ' + text.slice(0, 80); };
-  paint(); $('hfcancel').onclick = () => stop(true);
-  speak('Okay. Starting in three seconds. Press cancel to stop.');
-  hfCount = setInterval(() => { n -= 1; if (n <= 0) { stop(false); sendTask(); } else paint(); }, 1000);
-}
-function hfListen() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (hfOn || !SR) return;
-  hfOn = true; hfRec = new SR(); hfRec.lang = 'en-US'; hfRec.continuous = true; hfRec.interimResults = false;
-  hfRec.onresult = (e) => {
-    const t = e.results[e.results.length - 1][0].transcript.trim(); if (!t) return;
-    const m = t.match(HF_WAKE);
-    if (m) { const rest = t.slice(m.index + m[0].length).trim(); if (rest.length > 2) return hfCountdown(rest); hfAwait = Date.now(); hfStop(); return speak('Yes?', () => setTimeout(hfListen, 200)); }
-    if (hfAwait && Date.now() - hfAwait < 12000) { hfAwait = 0; hfCountdown(t); }
-  };
-  hfRec.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { toast('Allow the microphone for this window to use hands-free.'); setPref({ handsfree: false }); } };
-  hfRec.onend = () => { const was = hfOn; hfOn = false; if (was && S.prefs.handsfree && !hfCount && Date.now() - hfRestart > 700) { hfRestart = Date.now(); setTimeout(hfTick, 300); } };
-  try { hfRec.start(); } catch (e) { hfOn = false; }
-}
-function hfTick() {
-  if (!S || !S.prefs) return;
-  if (!S.prefs.handsfree || S.locked) return hfStop();
-  const t = S.task, live = t && (t.status === 'working' || t.status === 'waiting');
-  if (t) {
-    const k = t.id + ':' + t.status;
-    if (S.prompt && S.prompt.id && hfSeen.p !== S.prompt.id) { hfSeen.p = S.prompt.id; return hfSay('Nous needs your OK. ' + String(S.prompt.text || '').split('|')[0] + '. Please click Allow or Don\'t allow. I will not approve by voice.'); }
-    if (!live && hfSeen.k !== k && hfSeen.armed === t.id) {
-      hfSeen.k = k;
-      const msg = t.status === 'done' ? (t.answer || 'Done.') : t.status === 'stopped' ? 'Stopped.' : (t.error || 'It did not finish.');
-      return hfSay(msg);
-    }
-    if (live) hfSeen.armed = t.id;
-  }
-  if (!live && !hfCount && !listening && !vcSpeaking && !voiceChat && !hfOn) hfListen();
-  if (live && hfOn) hfStop();
 }
 function vcAfterRender(busy, msgs) {
   if (voiceChat && vcWasBusy && !busy) {
